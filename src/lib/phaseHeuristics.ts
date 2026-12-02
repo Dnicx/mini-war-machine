@@ -6,13 +6,18 @@ const PHASE_PATTERNS: Record<Phase, RegExp[]> = {
     /before the battle/i, 
     /pre-battle/i, 
     /deployment/i, 
-    /model can be attached/i, 
-    /capacity of/i
+    /model can be attached/i,
+    /capacity of/i,
+    // Reworded roster text (list builder legal change)
+    /beginning of (the )?battle(?! round)/i,
+    /army building/i,
+    /capacity \d+/i
   ],
-  
-  'Start of Battle Round': [/start of (the )?(battle )?round/i, 
-    /start of (your )?turn/i, 
-    /beginning of (the )?(battle )?round/i
+
+  'Start of Battle Round': [/start of (the )?(battle )?round/i,
+    /start of (your )?turn/i,
+    /beginning of (the )?(battle )?round/i,
+    /opening of (the )?(battle )?round/i
   ],
   
   Command: [/any phase/i, 
@@ -27,8 +32,9 @@ const PHASE_PATTERNS: Record<Phase, RegExp[]> = {
     // /move/i, 
     /advance/i, 
     /movement phase/i, 
-    /during the movement phase/i, 
-    /capacity of/i
+    /during the movement phase/i,
+    /capacity of/i,
+    /capacity \d+/i
   ],
   
   Shooting: [/any phase/i, 
@@ -48,6 +54,8 @@ const PHASE_PATTERNS: Record<Phase, RegExp[]> = {
     /destroyed/i,
     /grenades/i,
     /Lone Operative/i,
+    /incoming attacks?/i,
+    /any attack/i,
   ],
   
   Charge: [/any phase/i, 
@@ -69,6 +77,8 @@ const PHASE_PATTERNS: Record<Phase, RegExp[]> = {
     /(?<!ranged) weapons/i,  // "weapons" not preceded by "ranged"
     /Feel No Pain/i,
     /destroyed/i,
+    /incoming attacks?/i,
+    /any attack/i,
   ]
 }
 
@@ -78,12 +88,15 @@ const TIMING_PATTERNS: Record<Timing, RegExp[]> = {
   // of both 'execution' and the beforeTarget/afterTargeted patterns.
   beforeExecution: [/before .*(hit|wound|save|damage) roll/i,
     /before (making|rolling)/i,
-    /selected to (shoot|fight)/i
+    // Lookahead: "selected to shoot ... has finished resolving its attacks"
+    // (e.g. Hazardous) is an after-attacks trigger, not a before one.
+    /selected to (shoot|fight)(?!.*finished resolving)/i
   ],
 
   afterExecution: [/after .*(hit|wound|save|damage) roll/i,
     /after (making|resolving)/i,
-    /attacks? (is|are|have been) resolved/i
+    /attacks? (is|are|have been) resolved/i,
+    /finished resolving/i
   ],
 
   execution: [/hit roll/i,
@@ -114,7 +127,8 @@ const TIMING_PATTERNS: Record<Timing, RegExp[]> = {
 }
 
 const ONCE_PER_BATTLE = [/once per battle/i, 
-  /one use only/i]
+  /one use only/i,
+  /1\s?[×x] per battle(?! round)/i]
 const ONCE_PER_ROUND = [/once per battle round/i, 
   /once per turn/i]
 

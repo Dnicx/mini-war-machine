@@ -8,6 +8,7 @@ const OPPONENT_PATTERNS = [
   /when targeted/i,
   /when hit/i,
   /when charged/i,
+  /incoming attacks?/i,
   /intercept/i,
   /counter/i
 ]
