@@ -9,6 +9,8 @@ const OPPONENT_PATTERNS = [
   /when hit/i,
   /when charged/i,
   /incoming attacks?/i,
+  // Save rolls are made by the defender, i.e. during the opponent's attacks
+  /save rolls?/i,
   /intercept/i,
   /counter/i
 ]

@@ -132,6 +132,22 @@ const ONCE_PER_BATTLE = [/once per battle/i,
 const ONCE_PER_ROUND = [/once per battle round/i, 
   /once per turn/i]
 
+const ROLL_PATTERN = /(hit|wound|damage|save) rolls?/i
+const MELEE_PATTERN = /melee/i
+const RANGED_PATTERN = /ranged/i
+
+// A dice-roll mention means the ability matters whenever attacks are made.
+// Narrow to one phase only when the text names just melee or just ranged
+// attacks; otherwise (both or neither named) suggest Shooting and Fight.
+function detectRollPhases(description: string): Phase[] {
+  if (!ROLL_PATTERN.test(description)) return []
+  const mentionsMelee = MELEE_PATTERN.test(description)
+  const mentionsRanged = RANGED_PATTERN.test(description)
+  if (mentionsMelee && !mentionsRanged) return ['Fight']
+  if (mentionsRanged && !mentionsMelee) return ['Shooting']
+  return ['Shooting', 'Fight']
+}
+
 export function detectPhases(description: string): Phase[] {
   const detectedPhases: Phase[] = []
   for (const [phase, patterns] of Object.entries(PHASE_PATTERNS)) {
@@ -142,7 +158,11 @@ export function detectPhases(description: string): Phase[] {
       }
     }
   }
-  return detectedPhases
+  const rollPhases = detectRollPhases(description)
+  // Re-filter by PHASE_PATTERNS key order so output order stays consistent.
+  return (Object.keys(PHASE_PATTERNS) as Phase[]).filter(
+    phase => detectedPhases.includes(phase) || rollPhases.includes(phase)
+  )
 }
 
 export function detectTiming(description: string): Timing | undefined {
