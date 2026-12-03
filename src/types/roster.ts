@@ -121,22 +121,28 @@ export type BuffUnitStat =
 export type BuffWeaponStat = 'range' | 'attacks' | 'bs' | 's' | 'ap' | 'damage'
 // hit/wound/damage are weapon rolls; advance/charge are unit rolls.
 export type BuffRoll = 'hit' | 'wound' | 'damage' | 'advance' | 'charge'
-// self = the source unit (with attached characters), pick = choose a unit
-// when activating, army = every unit.
+// self = the source unit (with attached characters); pick = choose units
+// when activating; army = picker opens with every eligible unit preselected
+// (not auto-applied, so a wrong eligibility match can be corrected).
 export type BuffTarget = 'self' | 'pick' | 'army'
 
-// Which weapons a weapon effect applies to. Keyword checks use the weapon's
-// original keywords only, so keywords granted by other buffs never count.
+// Which weapons a weapon effect applies to. Keyword lists match if any entry
+// matches (case-insensitive prefix, so "Melta" matches "Melta 2"). Checks use
+// the weapon's original keywords only; keywords granted by buffs never count.
 export interface BuffWeaponScope {
   weapons: 'all' | 'ranged' | 'melee'
-  withKeyword?: string
-  withoutKeyword?: string
+  withKeywords?: string[]
+  withoutKeywords?: string[]
 }
 
 interface BuffEffectBase {
   // Free text, e.g. "target within 9″". A conditional effect is not added to
   // the shown value; it is only hinted at and listed in a balloon.
   condition?: string
+  // Applies to the source model only (e.g. a character's own OC), not the
+  // whole attached unit. On a weapon row shared with other models it is
+  // shown as conditional, since the merged row cannot be split.
+  modelOnly?: boolean
 }
 
 // improve/worsen move the stat by `amount` in its better/worse direction
@@ -167,7 +173,14 @@ export interface BuffOption {
 }
 
 export interface BuffDefinition {
+  id: string
+  // Tells several buffs of one ability apart when activating; may be empty
+  // when the ability has a single buff.
+  name: string
   target: BuffTarget
+  // Unit keywords that make a unit eligible (any match); empty = all units.
+  // Ineligible units stay selectable in the picker, only greyed out.
+  unitKeywords?: string[]
   options: BuffOption[]
 }
 
@@ -178,8 +191,9 @@ export interface PhasePlan {
   notes: string
   turnOwner?: TurnOwner
   enabled?: boolean
-  // User-defined buff this ability/stratagem gives; absent = none.
-  buff?: BuffDefinition
+  // User-defined buffs this ability/stratagem gives, each activated on its
+  // own (e.g. an always-on +1 S and a +1 A earned mid-game).
+  buffs?: BuffDefinition[]
 }
 
 export interface Plan {

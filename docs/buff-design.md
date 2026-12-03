@@ -21,14 +21,25 @@ changes.
 
 ## Definition (Planner)
 
-- Stored per roster on the ability's `PhasePlan.buff` (`BuffDefinition` in
-  `src/types/roster.ts`).
+- Stored per roster on the ability's `PhasePlan.buffs` (`BuffDefinition[]` in
+  `src/types/roster.ts`). An ability can have several buffs, each activated
+  on its own (e.g. Parasitic Biomorphology: always-on +1 S, +1 A earned
+  mid-game).
 - `target`: `self` (source unit incl. attached characters) / `pick` / `army`.
   Defaults: unit ability → self, stratagem → pick, army/detachment → army.
+- Optional unit keyword filter (any match) for eligibility, e.g. Enduring
+  Vengeance → Dreadnought.
 - One or more **options**; more than one = pick-one ability (Combat Doctrines).
   Each option has one or more **effects**.
 - Weapon effects have a **scope**: all / ranged / melee, optional with/without
-  keyword. Scope checks the weapon's original keywords only.
+  keyword lists. A list matches if any entry matches, case-insensitive prefix
+  ("Melta" matches "Melta 2"). Scope checks the weapon's original keywords
+  only.
+- Optional **model only** flag per effect (e.g. Seeker of the Unfound: the
+  character's own OC/Ld). Off by default, so a character's buff applies to the
+  whole attached unit. Unit stats apply to that model's tiles only. A weapon
+  row carried only by that model shows it as a normal buff; a row shared with
+  other models shows it as conditional ("<model> only").
 - UI: every Planner section (army, common, unit, core and detachment
   stratagems, custom stratagems) gets a row under the notes: `+ Add buff`, or
   the buff summary once defined. Tapping opens a shared bottom-sheet editor.
@@ -38,14 +49,18 @@ changes.
 - ⚡ icon at the bottom of the card's right-hand strip, in Phase, Stratagems
   and Unit views; only on abilities with a buff defined. Dim when inactive,
   accent when active anywhere.
+- An ability with several buffs asks which one on ⚡.
 - Tapping ⚡ on an active buff adds another instance. Removal is only from the
   panel.
 - Pick-one: choose the option first, then the unit (same sheet, two steps).
 - `self`: applies directly if one unit has that name, otherwise picker limited
   to those units. From unit detail it applies to that unit directly.
-- `pick`: picker filtered by the stratagem's target keywords; non-matching
-  units are shown dimmed but still tappable. Falls back to all units when the
-  target cannot be parsed.
+- `pick`: multi-select picker. Eligibility comes from the buff's unit
+  keyword filter and the stratagem's target keywords; ineligible units are
+  greyed out but still tappable. "Select all eligible" button. Falls back to
+  all units when the target cannot be parsed.
+- `army`: same picker, opened with every eligible unit preselected (not
+  auto-applied, until the eligibility logic is trusted).
 - Picker reuses the focus sheet's look but lists every unit separately,
   duplicates labelled `#1`, `#2`.
 
