@@ -118,11 +118,15 @@ describe('buffWeapon stats', () => {
     expect(result.stats.range).toMatchObject({ value: '30"', direction: 'up' })
   })
 
-  it('never makes AP positive', () => {
+  it('lets AP be worsened above 0, keeping the sign', () => {
     const result = buffWeapon(weapon({ ap: '0' }), [], [
       applied({ kind: 'weaponStat', stat: 'ap', change: 'worsen', amount: 1, scope: ALL })
     ])
-    expect(result.stats.ap).toMatchObject({ value: '0', direction: null })
+    expect(result.stats.ap).toMatchObject({ value: '+1', direction: 'down' })
+    const improved = buffWeapon(weapon({ ap: '+1' }), [], [
+      applied({ kind: 'weaponStat', stat: 'ap', change: 'improve', amount: 2, scope: ALL })
+    ])
+    expect(improved.stats.ap).toMatchObject({ value: '-1', direction: 'up' })
   })
 
   it('leaves unparseable values unchanged', () => {

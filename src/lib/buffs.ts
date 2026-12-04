@@ -82,7 +82,8 @@ type ParsedStat =
 // (N/A, Melee, -) returns null and is left unchanged by buffs.
 function parseStat(value: string): ParsedStat | null {
   const trimmed = value.trim()
-  const numberMatch = /^(-?\d+)(\+|")?$/.exec(trimmed)
+  // A leading + only appears on positive AP (e.g. "+1").
+  const numberMatch = /^([+-]?\d+)(\+|")?$/.exec(trimmed)
   if (numberMatch) {
     return { kind: 'number', number: Number(numberMatch[1]), suffix: numberMatch[2] ?? '' }
   }
@@ -93,8 +94,12 @@ function parseStat(value: string): ParsedStat | null {
   return null
 }
 
-function formatStat(parsed: ParsedStat): string {
-  if (parsed.kind === 'number') return `${parsed.number}${parsed.suffix}`
+function formatStat(stat: string, parsed: ParsedStat): string {
+  if (parsed.kind === 'number') {
+    // Positive AP keeps its sign so it is not read as a plain count.
+    const sign = stat === 'ap' && parsed.number > 0 ? '+' : ''
+    return `${sign}${parsed.number}${parsed.suffix}`
+  }
   if (parsed.number === 0) return parsed.dice
   return `${parsed.dice}${parsed.number > 0 ? '+' : ''}${parsed.number}`
 }
@@ -107,13 +112,13 @@ function shiftStat(stat: string, value: string, steps: number): string | null {
   const delta = LOWER_IS_BETTER.has(stat) ? -steps : steps
   let number = parsed.number + delta
   if (parsed.kind === 'number') {
-    // Sanity limits only: AP never goes positive, a roll target never
-    // beats 2+ (an unmodified 1 always fails), counts never go negative.
-    if (stat === 'ap') number = Math.min(number, 0)
-    else if (parsed.suffix === '+') number = Math.max(number, 2)
-    else number = Math.max(number, 0)
+    // Sanity limits only: a roll target never beats 2+ (an unmodified 1
+    // always fails), counts never go negative. AP is not limited: some
+    // rules can worsen it above 0.
+    if (parsed.suffix === '+') number = Math.max(number, 2)
+    else if (stat !== 'ap') number = Math.max(number, 0)
   }
-  return formatStat({ ...parsed, number })
+  return formatStat(stat, { ...parsed, number })
 }
 
 // Which of two values of a stat is better; null when not comparable.
