@@ -22,10 +22,11 @@ function unitTerms(unit: Unit): string[] {
   return [unit.name, ...unit.keywords.map(keyword => keyword.name)]
 }
 
-// attachments: characterUnitId → bodyguardUnitId (Plan.attachments)
-export function buildFocusUnits(
+// A table unit: a bodyguard (or standalone unit) plus its attached
+// characters. attachments: characterUnitId → bodyguardUnitId (Plan.attachments)
+function groupAttachedUnits(
   roster: Roster, attachments: Record<string, string>
-): FocusUnit[] {
+): { host: Unit, characters: Unit[] }[] {
   const charactersByHost = new Map<string, Unit[]>()
   for (const unit of roster.units) {
     const hostId = attachments[unit.id]
@@ -35,25 +36,72 @@ export function buildFocusUnits(
     charactersByHost.set(hostId, characters)
   }
 
-  const focusUnits = new Map<string, FocusUnit>()
+  const groups: { host: Unit, characters: Unit[] }[] = []
   for (const unit of roster.units) {
     // Attached characters appear only inside their bodyguard's entry. A stale
     // attachment to a unit no longer in the roster leaves the character alone.
     const hostId = attachments[unit.id]
     if (hostId && roster.units.some(host => host.id === hostId)) continue
+    const characters = [...(charactersByHost.get(unit.id) ?? [])]
+      .sort((a, b) => a.name.localeCompare(b.name))
+    groups.push({ host: unit, characters })
+  }
+  return groups
+}
 
-    const characters = charactersByHost.get(unit.id) ?? []
-    const characterNames = characters.map(character => character.name).sort()
-    const key = [unit.name, ...characterNames].join(' + ')
+export function buildFocusUnits(
+  roster: Roster, attachments: Record<string, string>
+): FocusUnit[] {
+  const focusUnits = new Map<string, FocusUnit>()
+  for (const { host, characters } of groupAttachedUnits(roster, attachments)) {
+    const characterNames = characters.map(character => character.name)
+    const key = [host.name, ...characterNames].join(' + ')
     if (focusUnits.has(key)) continue
     focusUnits.set(key, {
       key,
-      unitNames: [unit.name, ...characterNames],
-      terms: [...unitTerms(unit), ...characters.flatMap(unitTerms)],
-      imageUnitId: unit.id
+      unitNames: [host.name, ...characterNames],
+      terms: [...unitTerms(host), ...characters.flatMap(unitTerms)],
+      imageUnitId: host.id
     })
   }
   return [...focusUnits.values()]
+}
+
+// One entry per table unit, for picking buff targets. Unlike FocusUnit,
+// same-name units stay separate (a buff goes on one specific squad), and
+// duplicates are told apart as "#1", "#2" in roster order.
+export interface TargetUnit {
+  // Bodyguard (or standalone) unit id; activations are stored against it.
+  unitId: string
+  // Host plus attached character ids.
+  unitIds: string[]
+  label: string
+  unitNames: string[]
+  terms: string[]
+  imageUnitId: string
+}
+
+export function buildTargetUnits(
+  roster: Roster, attachments: Record<string, string>
+): TargetUnit[] {
+  const groups = groupAttachedUnits(roster, attachments)
+  const totalByName = new Map<string, number>()
+  for (const { host } of groups) totalByName.set(host.name, (totalByName.get(host.name) ?? 0) + 1)
+
+  const seenByName = new Map<string, number>()
+  return groups.map(({ host, characters }) => {
+    const index = (seenByName.get(host.name) ?? 0) + 1
+    seenByName.set(host.name, index)
+    const hostLabel = (totalByName.get(host.name) ?? 0) > 1 ? `${host.name} #${index}` : host.name
+    return {
+      unitId: host.id,
+      unitIds: [host.id, ...characters.map(character => character.id)],
+      label: [hostLabel, ...characters.map(character => character.name)].join(' + '),
+      unitNames: [host.name, ...characters.map(character => character.name)],
+      terms: [...unitTerms(host), ...characters.flatMap(unitTerms)],
+      imageUnitId: host.id
+    }
+  })
 }
 
 export function rosterTerms(roster: Roster): string[] {

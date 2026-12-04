@@ -3,7 +3,7 @@ import {
   buffModel, buffWeapon, summarizeEffect, summarizeOption, weaponInScope,
   type AppliedEffect
 } from '../src/lib/buffs'
-import type { BuffEffect, Model, Weapon } from '../src/types/roster'
+import type { BuffEffect, BuffWeaponScope, Model, Weapon } from '../src/types/roster'
 
 function model(overrides: Partial<Model> = {}): Model {
   return {
@@ -253,7 +253,7 @@ describe('weaponInScope', () => {
   })
 
   it('matches any listed keyword by case-insensitive prefix', () => {
-    const scope = { weapons: 'all', withKeywords: ['melta', 'Torrent'] } as const
+    const scope: BuffWeaponScope = { weapons: 'all', withKeywords: ['melta', 'Torrent'] }
     expect(weaponInScope(melta, scope)).toBe(true)
     expect(weaponInScope(torrent, scope)).toBe(true)
     expect(weaponInScope(plain, scope)).toBe(false)
