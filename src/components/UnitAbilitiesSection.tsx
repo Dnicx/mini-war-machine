@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react'
 import { ChevronDown, ChevronUp, Camera } from 'lucide-react'
-import type { Ability, Phase, Timing, TurnOwner } from '../types/roster'
+import type { Ability, BuffDefinition, Phase, Timing, TurnOwner } from '../types/roster'
 import { effectiveTurnOwner } from '../lib/turnOwnerHeuristics'
 import { TIMINGS, TIMING_LABELS } from '../lib/timing'
 import { SafeMarkdownRenderer } from './SafeMarkdownRenderer'
 import { ImageCropModal } from './ImageCropModal'
+import { BuffRow } from './BuffEditorSheet'
 import { readFileAsDataUrl } from '../lib/readFileAsDataUrl'
 
 // Normalize a unit/datasheet name for comparison: strip the emphasis markup the
@@ -45,6 +46,7 @@ interface UnitAbilitiesSectionProps {
   onTimingChange: (id: string, timing: Timing) => void
   onTurnOwnerChange: (id: string, turnOwner: TurnOwner) => void
   onNotesChange: (id: string, notes: string) => void
+  onBuffsChange: (id: string, buffs: BuffDefinition[] | undefined) => void
   onResetAbility: (id: string) => void
   onAbilityRef: (id: string, node: HTMLDivElement | null) => void
   unitImages?: Record<string, string>
@@ -62,6 +64,7 @@ export function UnitAbilitiesSection({
   onTimingChange,
   onTurnOwnerChange,
   onNotesChange,
+  onBuffsChange,
   onResetAbility,
   onAbilityRef,
   unitImages,
@@ -91,6 +94,7 @@ export function UnitAbilitiesSection({
             onTimingChange={onTimingChange}
             onTurnOwnerChange={onTurnOwnerChange}
             onNotesChange={onNotesChange}
+            onBuffsChange={onBuffsChange}
             onResetAbility={onResetAbility}
             onAbilityRef={onAbilityRef}
             unitImage={unitImages?.[unit.id]}
@@ -116,6 +120,7 @@ interface UnitAbilityCardProps {
   onTimingChange: (id: string, timing: Timing) => void
   onTurnOwnerChange: (id: string, turnOwner: TurnOwner) => void
   onNotesChange: (id: string, notes: string) => void
+  onBuffsChange: (id: string, buffs: BuffDefinition[] | undefined) => void
   onResetAbility: (id: string) => void
   onAbilityRef: (id: string, node: HTMLDivElement | null) => void
   unitImage?: string
@@ -136,6 +141,7 @@ function UnitAbilityCard({
   onTimingChange,
   onTurnOwnerChange,
   onNotesChange,
+  onBuffsChange,
   onResetAbility,
   onAbilityRef,
   unitImage,
@@ -326,6 +332,10 @@ function UnitAbilityCard({
                     placeholder="Add notes..."
                     rows={2}
                     className="w-full px-3 py-1 bg-surface2 border border-surface2 rounded text-text placeholder-text2 text-sm focus:outline-none focus:border-accent resize-y"
+                  />
+                  <BuffRow
+                    ability={ability}
+                    onChange={buffs => onBuffsChange(ability.id, buffs)}
                   />
                 </div>
               )

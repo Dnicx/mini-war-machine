@@ -1,7 +1,8 @@
-import type { Ability, Phase, Timing, TurnOwner } from '../types/roster'
+import type { Ability, BuffDefinition, Phase, Timing, TurnOwner } from '../types/roster'
 import { effectiveTurnOwner } from '../lib/turnOwnerHeuristics'
 import { TIMINGS, TIMING_LABELS } from '../lib/timing'
 import { SafeMarkdownRenderer } from './SafeMarkdownRenderer'
+import { BuffRow } from './BuffEditorSheet'
 
 interface ArmyAbilitiesSectionProps {
   abilities: Ability[]
@@ -9,6 +10,7 @@ interface ArmyAbilitiesSectionProps {
   onTimingChange: (id: string, timing: Timing) => void
   onTurnOwnerChange: (id: string, turnOwner: TurnOwner) => void
   onNotesChange: (id: string, notes: string) => void
+  onBuffsChange: (id: string, buffs: BuffDefinition[] | undefined) => void
   onResetAbility: (id: string) => void
   onAbilityRef: (id: string, node: HTMLDivElement | null) => void
 }
@@ -19,6 +21,7 @@ export function ArmyAbilitiesSection({
   onTimingChange,
   onTurnOwnerChange,
   onNotesChange,
+  onBuffsChange,
   onResetAbility,
   onAbilityRef
 }: ArmyAbilitiesSectionProps) {
@@ -34,6 +37,7 @@ export function ArmyAbilitiesSection({
           onTimingChange={onTimingChange}
           onTurnOwnerChange={onTurnOwnerChange}
           onNotesChange={onNotesChange}
+          onBuffsChange={onBuffsChange}
           onResetAbility={onResetAbility}
           ref={(node) => onAbilityRef(ability.id, node)}
         />
@@ -48,11 +52,15 @@ interface AbilityCardProps {
   onTimingChange: (id: string, timing: Timing) => void
   onTurnOwnerChange: (id: string, turnOwner: TurnOwner) => void
   onNotesChange: (id: string, notes: string) => void
+  onBuffsChange: (id: string, buffs: BuffDefinition[] | undefined) => void
   onResetAbility: (id: string) => void
   ref?: (node: HTMLDivElement | null) => void
 }
 
-export function AbilityCard({ ability, onPhaseToggle, onTimingChange, onTurnOwnerChange, onNotesChange, onResetAbility, ref }: AbilityCardProps) {
+export function AbilityCard({
+  ability, onPhaseToggle, onTimingChange, onTurnOwnerChange, onNotesChange, onBuffsChange,
+  onResetAbility, ref
+}: AbilityCardProps) {
   const PHASES: Phase[] = ['Start of Game', 'Start of Battle Round', 'Command', 'Movement', 'Shooting', 'Charge', 'Fight']
   const currentPhases = ability.phases || []
   const currentTiming = ability.timing || ''
@@ -153,6 +161,7 @@ export function AbilityCard({ ability, onPhaseToggle, onTimingChange, onTurnOwne
         rows={2}
         className="w-full px-3 py-1 bg-surface2 border border-surface2 rounded text-text placeholder-text2 text-sm focus:outline-none focus:border-accent resize-y"
       />
+      <BuffRow ability={ability} onChange={buffs => onBuffsChange(ability.id, buffs)} />
     </div>
   )
 }

@@ -14,6 +14,11 @@
     --color-accent: 94 173 49;
     --color-text: 234 234 234;
     --color-text2: 219 201 36;
+    /* Buff display: improved / worsened values and conditional hints.
+       Per theme so they can avoid clashing with that theme's accent. */
+    --color-buff-up: 45 212 191;
+    --color-buff-down: 248 113 113;
+    --color-buff-cond: 251 146 60;
     /* Keyword color slots (bg/text pairs). Overridden per theme. */
     --color-kw1-bg: 127 29 29;
     --color-kw1-text: 254 202 202;
