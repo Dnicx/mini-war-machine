@@ -1,4 +1,4 @@
-import type { Ability, Phase, Timing, TurnOwner } from '../types/roster'
+import type { Ability, BuffDefinition, Phase, Timing, TurnOwner } from '../types/roster'
 import { AbilityCard } from './ArmyAbilitiesSection'
 
 // Common abilities (shared datasheet rules like Deadly Demise / Feel No Pain)
@@ -10,6 +10,7 @@ interface CommonAbilitiesSectionProps {
   onTimingChange: (id: string, timing: Timing) => void
   onTurnOwnerChange: (id: string, turnOwner: TurnOwner) => void
   onNotesChange: (id: string, notes: string) => void
+  onBuffsChange: (id: string, buffs: BuffDefinition[] | undefined) => void
   onResetAbility: (id: string) => void
   onAbilityRef: (id: string, node: HTMLDivElement | null) => void
 }
@@ -20,6 +21,7 @@ export function CommonAbilitiesSection({
   onTimingChange,
   onTurnOwnerChange,
   onNotesChange,
+  onBuffsChange,
   onResetAbility,
   onAbilityRef
 }: CommonAbilitiesSectionProps) {
@@ -36,6 +38,7 @@ export function CommonAbilitiesSection({
           onTimingChange={onTimingChange}
           onTurnOwnerChange={onTurnOwnerChange}
           onNotesChange={onNotesChange}
+          onBuffsChange={onBuffsChange}
           onResetAbility={onResetAbility}
           ref={(node) => onAbilityRef(ability.id, node)}
         />

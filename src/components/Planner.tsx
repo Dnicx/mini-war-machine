@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
-import type { Roster, Ability, Phase, Timing, Stratagem, TurnOwner, Plan } from '../types/roster'
+import type {
+  Roster, Ability, Phase, Timing, Stratagem, TurnOwner, Plan, BuffDefinition
+} from '../types/roster'
 import { applyHeuristicsToAll } from '../lib/phaseHeuristics'
 import { buildCommonAbilities } from '../lib/commonAbilities'
 import { buildUnitAbilities } from '../lib/unitAbilityId'
@@ -50,7 +52,8 @@ function buildPlan(rosterId: string, parts: {
       phases: a.phases || [],
       timing: (a.timing || '') as Timing,
       turnOwner: a.turnOwner,
-      notes: a.notes || ''
+      notes: a.notes || '',
+      buffs: a.buffs
     })),
     customStratagems: parts.custom,
     corePhasePlans: parts.core.map(s => ({
@@ -59,14 +62,16 @@ function buildPlan(rosterId: string, parts: {
       timing: (s.timing || '') as Timing,
       notes: '',
       turnOwner: s.turnOwner,
-      enabled: s.enabled
+      enabled: s.enabled,
+      buffs: s.buffs
     })),
     detachmentPhasePlans: parts.detachment.map(s => ({
       abilityId: s.id,
       phases: s.phases || [],
       timing: (s.timing || '') as Timing,
       notes: '',
-      turnOwner: s.turnOwner
+      turnOwner: s.turnOwner,
+      buffs: s.buffs
     })),
     attachments: parts.att
   }
@@ -112,7 +117,8 @@ function loadPlannerState(
           phases: saved.phases,
           timing: normalizeTiming(saved.timing),
           turnOwner: saved.turnOwner,
-          notes: saved.notes
+          notes: saved.notes,
+          buffs: saved.buffs
         }
       }
       // Ability new since the plan was saved (e.g. a unit added by an
@@ -132,7 +138,8 @@ function loadPlannerState(
           phases: saved.phases,
           timing: normalizeTiming(saved.timing),
           turnOwner: saved.turnOwner,
-          enabled: saved.enabled ?? true
+          enabled: saved.enabled ?? true,
+          buffs: saved.buffs
         }
       }
       return strat
@@ -145,7 +152,8 @@ function loadPlannerState(
           ...strat,
           phases: saved.phases,
           timing: normalizeTiming(saved.timing),
-          turnOwner: saved.turnOwner
+          turnOwner: saved.turnOwner,
+          buffs: saved.buffs
         }
       }
       return strat
@@ -310,6 +318,12 @@ export function Planner({ roster, onPlayMode, onBackToImport, onRosterRenamed }:
     save({ abilities: updated })
   }
 
+  const handleBuffsChange = (abilityId: string, buffs: BuffDefinition[] | undefined) => {
+    const updated = allAbilities.map(a => a.id === abilityId ? { ...a, buffs } : a)
+    setAllAbilities(updated)
+    save({ abilities: updated })
+  }
+
   const handleResetAbility = (abilityId: string) => {
     const updated = allAbilities.map(a => {
       if (a.id !== abilityId) return a
@@ -381,6 +395,16 @@ export function Planner({ roster, onPlayMode, onBackToImport, onRosterRenamed }:
   const handleStratagemTurnOwnerChange = (stratagemId: string, turnOwner: TurnOwner, isCore: boolean) => {
     const updated = (isCore ? coreStratagems : detachmentStratagems).map(s =>
       s.id === stratagemId ? { ...s, turnOwner } : s
+    )
+    if (isCore) { setCoreStratagems(updated); save({ core: updated }) }
+    else { setDetachmentStratagems(updated); save({ detachment: updated }) }
+  }
+
+  const handleStratagemBuffsChange = (
+    stratagemId: string, buffs: BuffDefinition[] | undefined, isCore: boolean
+  ) => {
+    const updated = (isCore ? coreStratagems : detachmentStratagems).map(s =>
+      s.id === stratagemId ? { ...s, buffs } : s
     )
     if (isCore) { setCoreStratagems(updated); save({ core: updated }) }
     else { setDetachmentStratagems(updated); save({ detachment: updated }) }
@@ -486,6 +510,7 @@ export function Planner({ roster, onPlayMode, onBackToImport, onRosterRenamed }:
           onTimingChange={handleStratagemTimingChange}
           onTurnOwnerChange={handleStratagemTurnOwnerChange}
           onReset={handleStratagemReset}
+          onBuffsChange={handleStratagemBuffsChange}
           coreRef={coreStratagemRef}
           detachmentRef={detachmentStratagemRef}
         />
@@ -506,6 +531,7 @@ export function Planner({ roster, onPlayMode, onBackToImport, onRosterRenamed }:
                 onTimingChange={handleTimingChange}
                 onTurnOwnerChange={handleTurnOwnerChange}
                 onNotesChange={handleNotesChange}
+                onBuffsChange={handleBuffsChange}
                 onResetAbility={handleResetAbility}
                 onAbilityRef={(id, node) => {
                   if (node) abilityRefs.current[id] = node
@@ -518,6 +544,7 @@ export function Planner({ roster, onPlayMode, onBackToImport, onRosterRenamed }:
                 onTimingChange={handleTimingChange}
                 onTurnOwnerChange={handleTurnOwnerChange}
                 onNotesChange={handleNotesChange}
+                onBuffsChange={handleBuffsChange}
                 onResetAbility={handleResetAbility}
                 onAbilityRef={(id, node) => {
                   if (node) abilityRefs.current[id] = node
@@ -549,6 +576,7 @@ export function Planner({ roster, onPlayMode, onBackToImport, onRosterRenamed }:
                 onTimingChange={handleTimingChange}
                 onTurnOwnerChange={handleTurnOwnerChange}
                 onNotesChange={handleNotesChange}
+                onBuffsChange={handleBuffsChange}
                 onResetAbility={handleResetAbility}
                 onAbilityRef={(id, node) => {
                   if (node) abilityRefs.current[id] = node

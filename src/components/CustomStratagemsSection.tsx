@@ -2,6 +2,7 @@ import type { Ability, Phase, Timing, TurnOwner } from '../types/roster'
 import { TIMINGS, TIMING_LABELS } from '../lib/timing'
 import { effectiveTurnOwner } from '../lib/turnOwnerHeuristics'
 import { SafeMarkdownRenderer } from './SafeMarkdownRenderer'
+import { BuffRow } from './BuffEditorSheet'
 
 // Same phase set and order as the auto-detected ability cards.
 const PHASES: Phase[] = ['Start of Game', 'Start of Battle Round', 'Command', 'Movement', 'Shooting', 'Charge', 'Fight']
@@ -129,6 +130,7 @@ function CustomStratagemCard({ stratagem, onDelete, onUpdate }: CustomStratagemC
         placeholder="Add notes..."
         className="w-full px-3 py-1 bg-surface2 border border-surface2 rounded text-text placeholder-text2 text-sm focus:outline-none focus:border-accent"
       />
+      <BuffRow ability={stratagem} onChange={buffs => onUpdate(stratagem.id, { buffs })} />
     </div>
   )
 }

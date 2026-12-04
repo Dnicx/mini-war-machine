@@ -1,7 +1,7 @@
 import { useState, type RefObject } from 'react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { StratagemCard } from './StratagemCard'
-import type { Stratagem, Phase, Timing, TurnOwner } from '../types/roster'
+import type { BuffDefinition, Stratagem, Phase, Timing, TurnOwner } from '../types/roster'
 
 interface StratagemSectionProps {
   coreStratagems: Stratagem[]
@@ -11,6 +11,7 @@ interface StratagemSectionProps {
   onTimingChange: (id: string, timing: Timing, isCore: boolean) => void
   onTurnOwnerChange: (id: string, turnOwner: TurnOwner, isCore: boolean) => void
   onReset: (id: string, isCore: boolean) => void
+  onBuffsChange: (id: string, buffs: BuffDefinition[] | undefined, isCore: boolean) => void
   coreRef?: RefObject<HTMLDivElement | null>
   detachmentRef?: RefObject<HTMLDivElement | null>
 }
@@ -23,6 +24,7 @@ export function StratagemSection({
   onTimingChange,
   onTurnOwnerChange,
   onReset,
+  onBuffsChange,
   coreRef,
   detachmentRef
 }: StratagemSectionProps) {
@@ -52,6 +54,7 @@ export function StratagemSection({
                 onTimingChange={(id, timing) => onTimingChange(id, timing, true)}
                 onTurnOwnerChange={(id, turnOwner) => onTurnOwnerChange(id, turnOwner, true)}
                 onReset={(id) => onReset(id, true)}
+                onBuffsChange={(id, buffs) => onBuffsChange(id, buffs, true)}
               />
             ))}
           </div>
@@ -79,6 +82,7 @@ export function StratagemSection({
                   onTimingChange={(id, timing) => onTimingChange(id, timing, false)}
                   onTurnOwnerChange={(id, turnOwner) => onTurnOwnerChange(id, turnOwner, false)}
                   onReset={(id) => onReset(id, false)}
+                  onBuffsChange={(id, buffs) => onBuffsChange(id, buffs, false)}
                 />
               ))}
             </div>

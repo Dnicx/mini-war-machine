@@ -1,5 +1,6 @@
 import type {
-  BuffEffect, BuffOption, BuffRoll, BuffUnitStat, BuffWeaponScope, BuffWeaponStat, Model, Weapon
+  BuffDefinition, BuffEffect, BuffOption, BuffRoll, BuffUnitStat, BuffWeaponScope, BuffWeaponStat,
+  Model, Weapon
 } from '../types/roster'
 
 // Pure buff math: turns active buff effects into display values for model and
@@ -307,8 +308,11 @@ function scopeText(scope: BuffWeaponScope | undefined): string {
   if (!scope) return ''
   const parts: string[] = []
   if (scope.weapons !== 'all') parts.push(scope.weapons)
-  const withList = (scope.withKeywords ?? []).filter(entry => entry.trim() !== '')
-  const withoutList = (scope.withoutKeywords ?? []).filter(entry => entry.trim() !== '')
+  // Entries are stored untrimmed (see the Planner's comma-separated input).
+  const clean = (list: string[] | undefined) =>
+    (list ?? []).map(entry => entry.trim()).filter(entry => entry !== '')
+  const withList = clean(scope.withKeywords)
+  const withoutList = clean(scope.withoutKeywords)
   if (withList.length > 0) parts.push(withList.join('/'))
   if (withoutList.length > 0) parts.push(`not ${withoutList.join('/')}`)
   return parts.length > 0 ? ` (${parts.join(', ')})` : ''
@@ -348,4 +352,13 @@ export function summarizeEffect(effect: BuffEffect, withDetails = true): string 
 
 export function summarizeOption(option: BuffOption): string {
   return option.effects.map(effect => summarizeEffect(effect)).join(' · ')
+}
+
+// Text summary of a whole buff, e.g. "+1 Hit · Lethal Hits (melee)", or
+// "Assault: … / Devastator: …" for pick-one buffs.
+export function summarizeBuff(buff: BuffDefinition): string {
+  if (buff.options.length === 1) return summarizeOption(buff.options[0])
+  return buff.options
+    .map(option => `${option.name || 'Option'}: ${summarizeOption(option)}`)
+    .join(' / ')
 }

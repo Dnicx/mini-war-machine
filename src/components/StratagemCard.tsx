@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import type { Stratagem, Phase, Timing, TurnOwner } from '../types/roster'
+import type { BuffDefinition, Stratagem, Phase, Timing, TurnOwner } from '../types/roster'
 import { effectiveTurnOwner } from '../lib/turnOwnerHeuristics'
 import { TIMINGS, TIMING_LABELS } from '../lib/timing'
+import { BuffRow } from './BuffEditorSheet'
 
 const PHASES: Phase[] = ['Start of Game', 'Start of Battle Round', 'Command', 'Movement', 'Shooting', 'Charge', 'Fight']
 
@@ -13,9 +14,10 @@ interface StratagemCardProps {
   onTimingChange: (id: string, timing: Timing) => void
   onTurnOwnerChange?: (id: string, turnOwner: TurnOwner) => void
   onReset: (id: string) => void
+  onBuffsChange: (id: string, buffs: BuffDefinition[] | undefined) => void
 }
 
-export function StratagemCard({ stratagem, type, onToggleEnable, onPhaseToggle, onTimingChange, onTurnOwnerChange, onReset }: StratagemCardProps) {
+export function StratagemCard({ stratagem, type, onToggleEnable, onPhaseToggle, onTimingChange, onTurnOwnerChange, onReset, onBuffsChange }: StratagemCardProps) {
   const [showLore, setShowLore] = useState(false)
   
   const currentPhases = stratagem.phases || []
@@ -212,6 +214,7 @@ export function StratagemCard({ stratagem, type, onToggleEnable, onPhaseToggle, 
           )}
         </div>
       </div>
+      <BuffRow ability={stratagem} onChange={buffs => onBuffsChange(stratagem.id, buffs)} />
     </div>
   )
 }

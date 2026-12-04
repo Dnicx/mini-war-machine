@@ -273,7 +273,7 @@ describe('summaries', () => {
   it('describes effects with scope, model-only and condition', () => {
     expect(summarizeEffect({
       kind: 'weaponStat', stat: 's', change: 'improve', amount: 2,
-      scope: { weapons: 'all', withKeywords: ['Melta', 'Torrent'] }, condition: 'vs selected unit'
+      scope: { weapons: 'all', withKeywords: ['Melta', ' Torrent '] }, condition: 'vs selected unit'
     })).toBe('S ↑2 (Melta/Torrent) if vs selected unit')
     expect(summarizeEffect({ kind: 'reroll', roll: 'wound', only: '1s',
       scope: { weapons: 'melee' } })).toBe('Re-roll Wound 1s (melee)')

@@ -19,6 +19,9 @@ export interface Ability {
   // Custom stratagems set this so they group/display like stratagems (purple
   // + CP badge). Real stratagems still carry their own required cpCost below.
   cpCost?: string
+  // Planner-defined buffs; saved in PhasePlan.buffs (custom stratagems keep
+  // them on the stored Ability itself).
+  buffs?: BuffDefinition[]
 }
 
 export interface Stratagem extends Ability {
