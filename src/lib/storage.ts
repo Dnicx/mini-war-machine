@@ -1,5 +1,7 @@
 import { v4 as uuidv4 } from 'uuid'
-import type { Roster, RosterMeta, Plan, PhasePlan, GameState } from '../types/roster'
+import type {
+  Roster, RosterMeta, Plan, PhasePlan, GameState, ActiveBuff
+} from '../types/roster'
 import { unitAbilityId } from './unitAbilityId'
 import { reconcilePlan } from './reconcilePlan'
 
@@ -7,6 +9,7 @@ const ROSTERS_KEY = 'wh40k_rosters'
 const PLANS_KEY = 'wh40k_plans'
 const GAME_STATE_KEY = 'wh40k_game_state'
 const ACTIVE_ROSTER_KEY = 'wh40k_active_roster_id'
+const ACTIVE_BUFFS_KEY = 'wh40k_active_buffs'
 
 // --- Roster library ---
 
@@ -89,6 +92,8 @@ export function updateRosterInPlace(targetId: string, parsed: Roster): Roster | 
   if (oldPlan) {
     savePlan(reconcilePlan(oldRoster, newRoster, oldPlan), targetId)
   }
+  // Buffs in play point at unit ids the update may have replaced.
+  clearActiveBuffs()
   saveRosterToLibrary(newRoster)
   return newRoster
 }
@@ -233,6 +238,36 @@ export function loadGameState(): GameState | null {
 
 export function clearGameState(): void {
   localStorage.removeItem(GAME_STATE_KEY)
+}
+
+// --- Active buffs ---
+// One game at a time: a single store tagged with its roster id. Loading it
+// for any other roster clears it, so switching rosters starts fresh.
+
+interface ActiveBuffStore {
+  rosterId: string
+  buffs: ActiveBuff[]
+}
+
+export function loadActiveBuffs(rosterId: string): ActiveBuff[] {
+  const data = localStorage.getItem(ACTIVE_BUFFS_KEY)
+  if (!data) return []
+  let store: ActiveBuffStore
+  try { store = JSON.parse(data) as ActiveBuffStore } catch { store = { rosterId: '', buffs: [] } }
+  if (store.rosterId !== rosterId || !Array.isArray(store.buffs)) {
+    clearActiveBuffs()
+    return []
+  }
+  return store.buffs
+}
+
+export function saveActiveBuffs(rosterId: string, buffs: ActiveBuff[]): void {
+  const store: ActiveBuffStore = { rosterId, buffs }
+  localStorage.setItem(ACTIVE_BUFFS_KEY, JSON.stringify(store))
+}
+
+export function clearActiveBuffs(): void {
+  localStorage.removeItem(ACTIVE_BUFFS_KEY)
 }
 
 // --- Unit images ---
