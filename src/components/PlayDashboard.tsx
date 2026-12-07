@@ -36,6 +36,7 @@ import { BuffContext, type BuffContextValue } from '../lib/buffContext'
 import { createActiveBuff } from '../lib/buffs'
 import { resolveBuffTarget } from '../lib/buffTarget'
 import { BuffActivationSheet } from './BuffActivationSheet'
+import { ActiveBuffsBar } from './ActiveBuffsBar'
 import { UnitFocusSheet } from './UnitFocusSheet'
 
 const BackIcon = appIcon('back')
@@ -606,7 +607,10 @@ export function PlayDashboard({ roster, onBackToPlanner }: PlayDashboardProps) {
   const page = (
     <div
       ref={pageRef}
-      className="max-w-4xl mx-auto px-2 sm:px-4 pt-4 pb-16"
+      // Extra bottom room while the active buffs bar sits above the tab bar.
+      className={`max-w-4xl mx-auto px-2 sm:px-4 pt-4 ${
+        activeBuffs.length > 0 ? 'pb-24' : 'pb-16'
+      }`}
       style={{ touchAction: 'pan-y' }}
       {...(activeTab === 'phase' ? swipeHandlers : {})}
     >
@@ -827,35 +831,42 @@ export function PlayDashboard({ roster, onBackToPlanner }: PlayDashboardProps) {
         />
       )}
 
-      {/* Bottom tab bar */}
-      <div className="fixed bottom-0 left-0 right-0 bg-surface border-t border-surface2 flex z-40">
-        <button
-          onClick={() => setActiveTab('phase')}
-          className={`flex-1 flex flex-col items-center py-3 gap-1 text-xs transition-colors ${
-            activeTab === 'phase' ? 'text-accent' : 'text-text2'
-          }`}
-        >
-          <Swords size={20} />
-          Phase View
-        </button>
-        <button
-          onClick={() => setActiveTab('stratagems')}
-          className={`flex-1 flex flex-col items-center py-3 gap-1 text-xs transition-colors ${
-            activeTab === 'stratagems' ? 'text-accent' : 'text-text2'
-          }`}
-        >
-          <Scroll size={20} />
-          Stratagems
-        </button>
-        <button
-          onClick={() => setActiveTab('unit')}
-          className={`flex-1 flex flex-col items-center py-3 gap-1 text-xs transition-colors ${
-            activeTab === 'unit' ? 'text-accent' : 'text-text2'
-          }`}
-        >
-          <Users size={20} />
-          Unit View
-        </button>
+      {/* Bottom tab bar, with the active buffs bar stacked on top of it */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 flex flex-col">
+        <ActiveBuffsBar
+          activeBuffs={activeBuffs}
+          targetUnits={targetUnits}
+          onRemove={buffContextValue.removeActiveBuff}
+        />
+        <div className="bg-surface border-t border-surface2 flex">
+          <button
+            onClick={() => setActiveTab('phase')}
+            className={`flex-1 flex flex-col items-center py-3 gap-1 text-xs transition-colors ${
+              activeTab === 'phase' ? 'text-accent' : 'text-text2'
+            }`}
+          >
+            <Swords size={20} />
+            Phase View
+          </button>
+          <button
+            onClick={() => setActiveTab('stratagems')}
+            className={`flex-1 flex flex-col items-center py-3 gap-1 text-xs transition-colors ${
+              activeTab === 'stratagems' ? 'text-accent' : 'text-text2'
+            }`}
+          >
+            <Scroll size={20} />
+            Stratagems
+          </button>
+          <button
+            onClick={() => setActiveTab('unit')}
+            className={`flex-1 flex flex-col items-center py-3 gap-1 text-xs transition-colors ${
+              activeTab === 'unit' ? 'text-accent' : 'text-text2'
+            }`}
+          >
+            <Users size={20} />
+            Unit View
+          </button>
+        </div>
       </div>
     </div>
   )
