@@ -6,11 +6,17 @@ import {
 } from 'lucide-react'
 import { appIcon } from '../config/icons'
 import { cardStyles } from '../styles/components'
-import type { Roster, Phase, Timing, Ability, GameState, Stratagem, TurnOwner } from '../types/roster'
-import { loadPlan, saveGameState, loadGameState, loadUnitImages, saveUnitImages, migratePlanUnitAbilityIds } from '../lib/storage'
+import type {
+  Roster, Phase, Timing, Ability, GameState, Stratagem, TurnOwner, ActiveBuff, BuffDefinition,
+  BuffOption
+} from '../types/roster'
+import {
+  loadPlan, saveGameState, loadGameState, loadUnitImages, saveUnitImages, migratePlanUnitAbilityIds,
+  loadActiveBuffs, saveActiveBuffs
+} from '../lib/storage'
 import { applyHeuristicsToAll } from '../lib/phaseHeuristics'
 import { buildCommonAbilities, commonAbilityId, commonAbilityUnitId } from '../lib/commonAbilities'
-import { buildUnitAbilities } from '../lib/unitAbilityId'
+import { buildUnitAbilities, unitAbilityId } from '../lib/unitAbilityId'
 import { resolveAttachments } from '../lib/attachments'
 import { TIMINGS, TIMING_LABELS, normalizeTiming } from '../lib/timing'
 import { effectiveTurnOwner } from '../lib/turnOwnerHeuristics'
@@ -23,7 +29,13 @@ import { PlayAbilityCard } from './PlayAbilityCard'
 import { UnitView } from './UnitView'
 import { StratagemsView } from './StratagemsView'
 import { PHASE_ICONS } from '../lib/phaseIcons'
-import { buildFocusUnits, rosterTerms, abilityMatchesFocus } from '../lib/unitFocus'
+import {
+  buildFocusUnits, buildTargetUnits, rosterTerms, abilityMatchesFocus
+} from '../lib/unitFocus'
+import { BuffContext, type BuffContextValue } from '../lib/buffContext'
+import { createActiveBuff } from '../lib/buffs'
+import { resolveBuffTarget } from '../lib/buffTarget'
+import { BuffActivationSheet } from './BuffActivationSheet'
 import { UnitFocusSheet } from './UnitFocusSheet'
 
 const BackIcon = appIcon('back')
@@ -132,7 +144,8 @@ function loadPlayState(roster: Roster): PlayState {
           // Without this, the turn owner picked in the Planner is ignored and
           // the filter falls back to the auto-detected default ('either').
           turnOwner: planEntry.turnOwner,
-          notes: planEntry.notes
+          notes: planEntry.notes,
+          buffs: planEntry.buffs
         }
       }
       // If no plan entry, use auto-detected phases as default
@@ -155,7 +168,8 @@ function loadPlayState(roster: Roster): PlayState {
             phases: planEntry.phases,
             timing: normalizeTiming(planEntry.timing),
             turnOwner: planEntry.turnOwner,
-            notes: planEntry.notes
+            notes: planEntry.notes,
+            buffs: planEntry.buffs
           }
         : { phases: ability.autoDetectedPhases }
       // Resolve by id so every same-name unit that carries the ability gets
@@ -193,7 +207,8 @@ function loadPlayState(roster: Roster): PlayState {
           phases: saved.phases,
           timing: normalizeTiming(saved.timing),
           turnOwner: saved.turnOwner,
-          enabled: saved.enabled ?? true
+          enabled: saved.enabled ?? true,
+          buffs: saved.buffs
         }
       }
       return strat
@@ -219,7 +234,8 @@ function loadPlayState(roster: Roster): PlayState {
             ...strat,
             phases: saved.phases,
             timing: normalizeTiming(saved.timing),
-            turnOwner: saved.turnOwner
+            turnOwner: saved.turnOwner,
+            buffs: saved.buffs
           }
         }
         return strat
@@ -278,6 +294,11 @@ export function PlayDashboard({ roster, onBackToPlanner }: PlayDashboardProps) {
   // persists across phases and turns, and resets when leaving Play mode.
   const [focusedUnitKey, setFocusedUnitKey] = useState<string | null>(null)
   const [showFocusSheet, setShowFocusSheet] = useState(false)
+  // Buffs in play this game; persisted per roster (see storage).
+  const [activeBuffs, setActiveBuffs] = useState<ActiveBuff[]>(() => loadActiveBuffs(roster.id))
+  // Ability whose ⚡ opened the activation sheet; null when closed.
+  const [activation, setActivation] =
+    useState<{ ability: Ability, fromUnitId?: string } | null>(null)
   const trackRef = useRef<HTMLDivElement | null>(null)
   const stickyHeaderRef = useRef<HTMLDivElement | null>(null)
   const pageRef = useRef<HTMLDivElement | null>(null)
@@ -427,6 +448,52 @@ export function PlayDashboard({ roster, onBackToPlanner }: PlayDashboardProps) {
   // Undefined when nothing is focused: no filter.
   const focusedUnit = focusUnits.find(focusUnit => focusUnit.key === focusedUnitKey)
   const armyTerms = rosterTerms(roster)
+
+  // --- Buffs ---
+  const targetUnits = buildTargetUnits(roster, attachments)
+  // Buff definitions by plan id. Phase view cards already carry `buffs`, but
+  // unit detail cards are raw roster abilities with per-unit ids.
+  const buffsById = new Map<string, BuffDefinition[]>()
+  for (const item of [...allAbilities, ...customStratagems, ...coreStratagems,
+    ...detachmentStratagems]) {
+    if (item.buffs?.length) buffsById.set(item.id, item.buffs)
+  }
+  const buffsFor = (ability: Ability): BuffDefinition[] =>
+    ability.buffs
+    ?? buffsById.get(ability.id)
+    ?? (ability.sourceUnit
+      ? buffsById.get(unitAbilityId(ability.sourceUnit, ability.name))
+      : undefined)
+    ?? []
+
+  const updateActiveBuffs = (next: ActiveBuff[]) => {
+    setActiveBuffs(next)
+    saveActiveBuffs(roster.id, next)
+  }
+  const addActiveBuff = (
+    ability: Ability, buff: BuffDefinition, option: BuffOption, unitIds: string[]
+  ) => {
+    // Newest first, matching the active buffs panel.
+    updateActiveBuffs([createActiveBuff(ability, buff, option, unitIds), ...activeBuffs])
+  }
+  const activateBuff = (ability: Ability, fromUnitId?: string) => {
+    const buffs = buffsFor(ability)
+    // No choice to make: apply without opening the sheet.
+    if (buffs.length === 1 && buffs[0].options.length === 1) {
+      const resolution = resolveBuffTarget(buffs[0], ability, targetUnits, armyTerms, fromUnitId)
+      if (resolution.kind === 'apply') {
+        addActiveBuff(ability, buffs[0], buffs[0].options[0], resolution.unitIds)
+        return
+      }
+    }
+    setActivation({ ability, fromUnitId })
+  }
+  const buffContextValue: BuffContextValue = {
+    activeBuffs,
+    buffsFor,
+    activate: activateBuff,
+    removeActiveBuff: id => updateActiveBuffs(activeBuffs.filter(item => item.id !== id))
+  }
   const rosterUnitNames = new Set(roster.units.map(unit => unit.name))
 
   const getActiveAbilities = (phase: Phase, turnOwner: TurnOwner, applyFocus = true) => {
@@ -534,7 +601,9 @@ export function PlayDashboard({ roster, onBackToPlanner }: PlayDashboardProps) {
     saveUnitImages(images)
   }
 
-  return (
+  // Kept as a value (not returned directly) so the buff provider and sheet
+  // can wrap it without re-indenting the whole view.
+  const page = (
     <div
       ref={pageRef}
       className="max-w-4xl mx-auto px-2 sm:px-4 pt-4 pb-16"
@@ -789,6 +858,27 @@ export function PlayDashboard({ roster, onBackToPlanner }: PlayDashboardProps) {
         </button>
       </div>
     </div>
+  )
+
+  return (
+    <BuffContext.Provider value={buffContextValue}>
+      {page}
+      {activation && (
+        <BuffActivationSheet
+          ability={activation.ability}
+          buffs={buffsFor(activation.ability)}
+          fromUnitId={activation.fromUnitId}
+          targetUnits={targetUnits}
+          armyTerms={armyTerms}
+          unitImages={unitImages}
+          onActivate={(buff, option, unitIds) => {
+            addActiveBuff(activation.ability, buff, option, unitIds)
+            setActivation(null)
+          }}
+          onClose={() => setActivation(null)}
+        />
+      )}
+    </BuffContext.Provider>
   )
 }
 

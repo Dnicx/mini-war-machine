@@ -471,12 +471,20 @@ export function UnitDetail({ unit, attachedUnits, attachmentRoles = {}, unitImag
               // the raw per-unit ability id, so same-name units resolve them.
               const planId = unitAbilityId(unit.name, ability.name)
               return (
-                <PlayAbilityCard key={ability.id} ability={{ ...ability, notes: abilityNotes[planId], phases: abilityPhases[planId] }} />
+                <PlayAbilityCard
+                  key={ability.id}
+                  ability={{ ...ability, notes: abilityNotes[planId], phases: abilityPhases[planId] }}
+                  unitId={unit.id}
+                />
               )
             })}
             {/* Common abilities already carry the shared plan's notes. */}
             {unitCommon.map(ability => (
-              <PlayAbilityCard key={ability.id} ability={ability} />
+              <PlayAbilityCard
+                key={ability.id}
+                ability={ability}
+                unitId={unit.id}
+              />
             ))}
             {attachedUnits?.map(leader => (
               <div key={leader.id} className="pt-4 border-t border-surface2/50">
@@ -486,11 +494,19 @@ export function UnitDetail({ unit, attachedUnits, attachmentRoles = {}, unitImag
                 {leader.abilities.map(ability => {
                   const planId = unitAbilityId(leader.name, ability.name)
                   return (
-                    <PlayAbilityCard key={ability.id} ability={{ ...ability, notes: abilityNotes[planId], phases: abilityPhases[planId] }} />
+                    <PlayAbilityCard
+                      key={ability.id}
+                      ability={{ ...ability, notes: abilityNotes[planId], phases: abilityPhases[planId] }}
+                      unitId={leader.id}
+                    />
                   )
                 })}
                 {(commonAbilitiesByUnit[leader.id] ?? []).map(ability => (
-                  <PlayAbilityCard key={ability.id} ability={ability} />
+                  <PlayAbilityCard
+                    key={ability.id}
+                    ability={ability}
+                    unitId={leader.id}
+                  />
                 ))}
               </div>
             ))}

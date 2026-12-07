@@ -3,13 +3,13 @@
 // Only key-action icons go through this; decorative chevrons and one-off
 // icons stay as direct lucide imports in their components.
 import {
-  Check, ChevronLeft, Pencil, Play, Plus, Settings, Trash2, Upload, X
+  Check, ChevronLeft, ChevronsUp, Pencil, Play, Plus, Settings, Sparkles, Trash2, Upload, X
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import uiConfig from './ui.config.json'
 
 const availableIcons: Record<string, LucideIcon> = {
-  Check, ChevronLeft, Pencil, Play, Plus, Settings, Trash2, Upload, X
+  Check, ChevronLeft, ChevronsUp, Pencil, Play, Plus, Settings, Sparkles, Trash2, Upload, X
 }
 
 export type IconAction = keyof typeof uiConfig.icons

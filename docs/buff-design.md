@@ -46,9 +46,13 @@ changes.
 
 ## Activation (Play)
 
-- ⚡ icon at the bottom of the card's right-hand strip, in Phase, Stratagems
-  and Unit views; only on abilities with a buff defined. Dim when inactive,
-  accent when active anywhere.
+- Buff icon (`Sparkles`, configurable as `buff` in `ui.config.json`; not ⚡,
+  which is the Charge phase icon) at the bottom of the card's right-hand
+  strip, in Phase, Stratagems and Unit views; only on abilities with a buff
+  defined. Dim when inactive, filled accent when active anywhere (matched by
+  ability name). Below, "⚡" means this button.
+- The activation sheet only opens when there is a choice to make (which
+  buff, which option, which units); otherwise the buff applies at once.
 - An ability with several buffs asks which one on ⚡.
 - Tapping ⚡ on an active buff adds another instance. Removal is only from the
   panel.

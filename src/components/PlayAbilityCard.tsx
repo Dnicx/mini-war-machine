@@ -4,27 +4,31 @@ import type { Ability, Stratagem } from '../types/roster'
 import { SafeMarkdownRenderer } from './SafeMarkdownRenderer'
 import { StratagemGridCard } from './StratagemsView'
 import { PHASE_ICONS } from '../lib/phaseIcons'
+import { BuffActivateButton } from './BuffActivateButton'
 
 interface PlayAbilityCardProps {
   ability: Ability
   // Phase view only: pin the title bar below the sticky phase header and
   // unit name while the card body scrolls up underneath it.
   stickyTitle?: boolean
+  // Unit whose detail screen shows this card; lets a "this unit" buff apply
+  // to that exact squad instead of asking which same-name squad.
+  unitId?: string
 }
 
-export function PlayAbilityCard({ ability, stickyTitle }: PlayAbilityCardProps) {
+export function PlayAbilityCard({ ability, stickyTitle, unitId }: PlayAbilityCardProps) {
   // Real stratagems carry an `effect`; reuse the Stratagems view card so they
   // look identical everywhere. Custom stratagems have cpCost but no `effect`,
   // so they fall through to the themed card below (showing their description).
   const isStratagem = 'effect' in ability
   if (isStratagem) {
-    return <StratagemGridCard stratagem={ability as Stratagem} />
+    return <StratagemGridCard stratagem={ability as Stratagem} unitId={unitId} />
   }
 
   // Unit abilities (and custom stratagems): collapse to just the title,
   // expanding to the description. Themed to match StratagemGridCard
   // (bg-surface shell + bg-black/40 title bar + uppercase bold name).
-  return <UnitAbilityPlayCard ability={ability} stickyTitle={stickyTitle} />
+  return <UnitAbilityPlayCard ability={ability} stickyTitle={stickyTitle} unitId={unitId} />
 }
 
 // Both variables are set by PlayDashboard; 0px fallback outside it.
@@ -33,7 +37,7 @@ const stickyTitleStyle = {
 }
 
 function UnitAbilityPlayCard(
-  { ability, stickyTitle }: { ability: Ability, stickyTitle?: boolean }
+  { ability, stickyTitle, unitId }: { ability: Ability, stickyTitle?: boolean, unitId?: string }
 ) {
   // Custom stratagems keep their CP badge (no `effect`, so no full layout).
   const hasCp = 'cpCost' in ability
@@ -89,6 +93,7 @@ function UnitAbilityPlayCard(
           const PhaseIcon = PHASE_ICONS[phase]
           return <PhaseIcon key={phase} size={18} className="text-text2" />
         })}
+        <BuffActivateButton ability={ability} unitId={unitId} />
       </div>
     </div>
   )
