@@ -4,6 +4,8 @@ import type { Roster, Unit, Ability, Phase } from '../types/roster'
 import { UnitDetail } from './UnitDetail'
 import { KeywordPill } from './KeywordPill'
 import { loadKeywordColors, saveKeywordColors, normalizeKeyword } from '../lib/storage'
+import { useBuffs } from '../lib/buffContext'
+import { appliedEffectsForUnit } from '../lib/buffs'
 
 interface UnitViewProps {
   roster: Roster
@@ -84,6 +86,16 @@ function UnitStatBlock({ unit }: { unit: Unit }) {
 export function UnitView({ roster, unitImages, onImagesChange, attachments = {}, attachmentRoles = {}, abilityNotes = {}, abilityPhases = {}, commonAbilitiesByUnit = {} }: UnitViewProps) {
   const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null)
   const [keywordColors, setKeywordColors] = useState<Record<string, number>>(loadKeywordColors)
+  // Null outside Play mode's buff provider: stats then show unbuffed.
+  const activeBuffs = useBuffs()?.activeBuffs ?? []
+  // Activations are stored against the host (bodyguard) unit id, so an
+  // attached leader takes its host's buffs. A stale attachment to a unit no
+  // longer in the roster leaves it standalone, as in buildTargetUnits.
+  const effectsFor = (unitId: string) => {
+    const hostId = attachments[unitId]
+    const hasHost = hostId !== undefined && roster.units.some(unit => unit.id === hostId)
+    return appliedEffectsForUnit(activeBuffs, hasHost ? hostId : unitId)
+  }
 
   // Assign a palette slot to a keyword name (globally, by normalized name).
   const setKeywordColor = (name: string, slot: number) => {
@@ -164,6 +176,7 @@ export function UnitView({ roster, unitImages, onImagesChange, attachments = {},
         commonAbilitiesByUnit={commonAbilitiesByUnit}
         keywordColors={keywordColors}
         onKeywordColor={setKeywordColor}
+        appliedEffects={effectsFor(selectedUnit.id)}
       />
     )
   }

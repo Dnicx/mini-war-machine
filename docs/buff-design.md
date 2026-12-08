@@ -87,7 +87,8 @@ changes.
   cancel out to the plain base value.
 - Roll modifier and re-roll appear in tinted chips on a second line inside
   the related tile, at fixed slots: modifier left, re-roll right.
-  Hit → BS/WS, Wound → S, Damage → D, Advance/Charge → M.
+  Hit → BS/WS, Wound → S, Damage → D. Advance/Charge are not shown on tiles
+  for now (not a characteristic; revisit with invulnerable saves).
 - Weapon-scoped buffs show on every matching weapon.
 - Granted keyword: extra pill in up color.
 - Conditional effects are not added to the shown value. The value gets an
@@ -95,7 +96,9 @@ changes.
   balloon listing each condition, amount and source.
 - Unit list line (`UnitStatBlock`): only the modified value in up/down color.
   No brackets, chips, badges or conditionals.
-- Unit detail model and weapon tiles: full display as above.
+- Unit detail model and weapon tiles: full display as above. A model-only
+  buff on a block or weapon row shared with other models shows as
+  conditional ("X only"). Attached leaders take their host unit's buffs.
 
 ## Code
 
