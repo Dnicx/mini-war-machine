@@ -4,6 +4,8 @@ import { useCarouselDrag } from '../hooks/useCarouselDrag'
 import type { CarouselSide } from '../hooks/useCarouselDrag'
 import type { Unit, Model, Ability, Phase, Rule } from '../types/roster'
 import { StatTile } from './StatTile'
+import { BuffBalloonTrigger } from './BuffBalloon'
+import { buffModel, buffWeapon, type AppliedEffect, type BuffedModel } from '../lib/buffs'
 import { PlayAbilityCard } from './PlayAbilityCard'
 import { SafeMarkdownRenderer } from './SafeMarkdownRenderer'
 import { KeywordPill } from './KeywordPill'
@@ -35,6 +37,8 @@ interface UnitDetailProps {
   // list view so a keyword's color is consistent everywhere.
   keywordColors?: Record<string, number>
   onKeywordColor?: (name: string, slot: number) => void
+  // Effects of active buffs on this unit (Play mode); empty shows base stats.
+  appliedEffects?: AppliedEffect[]
 }
 
 type MergedWeapon = {
@@ -44,7 +48,10 @@ type MergedWeapon = {
   carriers: Map<string, number>
 }
 
-function UnitWeaponsBlock({ units }: { units: Unit[] }) {
+function UnitWeaponsBlock({ units, appliedEffects }: {
+  units: Unit[]
+  appliedEffects: AppliedEffect[]
+}) {
   // Weapon keywords carry no description; the text lives in datasheet rules on
   // the unit and its models (leaders merge in via `units`). Gather them once so
   // each keyword can resolve its describing rule.
@@ -96,53 +103,83 @@ function UnitWeaponsBlock({ units }: { units: Unit[] }) {
   // Skip the carriers line when there is only one model type — attribution is obvious.
   const multiModel = units.reduce((total, unit) => total + unit.models.length, 0) > 1
 
-  const renderWeapon = ({ weapon, count, carriers }: MergedWeapon, i: number) => (
-    <div key={i} className="bg-surface rounded-lg p-3">
-      <div className="flex items-baseline gap-2 mb-2">
-        <p className="text-text text-sm font-semibold">{weapon.name}</p>
-        <span className="text-xs font-semibold text-accent">×{count}</span>
-      </div>
-      {multiModel && (
-        <p className="text-xs text-text2 mb-2">
-          {Array.from(carriers, ([name, n]) => `${name} ×${n}`).join(', ')}
-        </p>
-      )}
-      <div className="grid grid-cols-3 gap-2 mb-2">
-        <StatTile label="Range" value={weapon.range} />
-        <StatTile label="A" value={weapon.attacks} />
-        <StatTile label="BS/WS" value={weapon.bs} />
-        <StatTile label="S" value={weapon.s} />
-        <StatTile label="AP" value={weapon.ap} />
-        <StatTile label="D" value={weapon.damage} />
-      </div>
-      {weapon.keywords.length > 0 && (
-        <div className="flex flex-wrap gap-1">
-          {weapon.keywords.map(kw => {
-            const rule = findWeaponKeywordRule(kw, rules)
-            // Keywords with a matching rule are tappable (accent). Ones without
-            // a description render muted and inert.
-            return rule ? (
-              <button
-                key={kw}
-                onClick={() => setActiveRule(rule)}
-                className="text-xs bg-surface2 text-accent px-2 py-0.5 rounded-full
-                  hover:bg-surface2/60"
-              >
-                {kw}
-              </button>
-            ) : (
-              <span
-                key={kw}
-                className="text-xs bg-surface2 text-text2/50 px-2 py-0.5 rounded-full"
-              >
-                {kw}
-              </span>
-            )
-          })}
+  // granted: added by an active buff, shown in the buff-up color.
+  const renderKeyword = (kw: string, granted = false) => {
+    const rule = findWeaponKeywordRule(kw, rules)
+    // Keywords with a matching rule are tappable (accent). Ones without
+    // a description render muted and inert.
+    if (rule) {
+      return (
+        <button
+          key={kw}
+          onClick={() => setActiveRule(rule)}
+          className={`text-xs px-2 py-0.5 rounded-full hover:bg-surface2/60 ${
+            granted ? 'bg-buff-up/20 text-buff-up' : 'bg-surface2 text-accent'
+          }`}
+        >
+          {kw}
+        </button>
+      )
+    }
+    return (
+      <span
+        key={kw}
+        className={`text-xs px-2 py-0.5 rounded-full ${
+          granted ? 'bg-buff-up/20 text-buff-up' : 'bg-surface2 text-text2/50'
+        }`}
+      >
+        {kw}
+      </span>
+    )
+  }
+
+  const renderWeapon = ({ weapon, count, carriers }: MergedWeapon, i: number) => {
+    const buffed = appliedEffects.length > 0
+      ? buffWeapon(weapon, Array.from(carriers.keys()), appliedEffects)
+      : null
+    const hasKeywords = weapon.keywords.length > 0 || (buffed !== null
+      && (buffed.grantedKeywords.length > 0 || buffed.conditionalKeywords.length > 0))
+    return (
+      <div key={i} className="bg-surface rounded-lg p-3">
+        <div className="flex items-baseline gap-2 mb-2">
+          <p className="text-text text-sm font-semibold">{weapon.name}</p>
+          <span className="text-xs font-semibold text-accent">×{count}</span>
         </div>
-      )}
-    </div>
-  )
+        {multiModel && (
+          <p className="text-xs text-text2 mb-2">
+            {Array.from(carriers, ([name, n]) => `${name} ×${n}`).join(', ')}
+          </p>
+        )}
+        <div className="grid grid-cols-3 gap-2 mb-2">
+          <StatTile label="Range" value={weapon.range} buff={buffed?.stats.range} />
+          <StatTile label="A" value={weapon.attacks} buff={buffed?.stats.attacks} />
+          <StatTile label="BS/WS" value={weapon.bs} buff={buffed?.stats.bs} roll={buffed?.hit} />
+          <StatTile label="S" value={weapon.s} buff={buffed?.stats.s} roll={buffed?.wound} />
+          <StatTile label="AP" value={weapon.ap} buff={buffed?.stats.ap} />
+          <StatTile
+            label="D" value={weapon.damage} buff={buffed?.stats.damage} roll={buffed?.damage}
+          />
+        </div>
+        {hasKeywords && (
+          <div className="flex flex-wrap gap-1">
+            {weapon.keywords.map(kw => renderKeyword(kw))}
+            {buffed?.grantedKeywords.map(kw => renderKeyword(kw, true))}
+            {buffed?.conditionalKeywords.map((note, index) => (
+              // Dashed: only granted under a condition; tap shows which.
+              <BuffBalloonTrigger
+                key={`conditional-${index}`}
+                notes={[note]}
+                className="text-xs border border-dashed border-buff-cond text-buff-cond px-2
+                  py-0.5 rounded-full"
+              >
+                {note.text}
+              </BuffBalloonTrigger>
+            ))}
+          </div>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-4">
@@ -207,7 +244,11 @@ function KeywordRuleModal({ rule, onClose }: { rule: Rule; onClose: () => void }
   )
 }
 
-function WeaponsSubView({ unit, attachedUnits }: { unit: Unit; attachedUnits?: Unit[] }) {
+function WeaponsSubView({ unit, attachedUnits, appliedEffects }: {
+  unit: Unit
+  attachedUnits?: Unit[]
+  appliedEffects: AppliedEffect[]
+}) {
   const hasHostWeapons = unit.models.some(m => m.weapons.length > 0)
   const hasAnyWeapons = hasHostWeapons || attachedUnits?.some(u => u.models.some(m => m.weapons.length > 0))
 
@@ -215,11 +256,14 @@ function WeaponsSubView({ unit, attachedUnits }: { unit: Unit; attachedUnits?: U
     return <p className="text-text2 text-sm italic">No weapons</p>
   }
 
-  return <UnitWeaponsBlock units={[unit, ...(attachedUnits ?? [])]} />
+  return (
+    <UnitWeaponsBlock units={[unit, ...(attachedUnits ?? [])]} appliedEffects={appliedEffects} />
+  )
 }
 
-function ModelBlock({ model, showName, collapsedModels, onToggleModel }: {
+function ModelBlock({ model, buffed, showName, collapsedModels, onToggleModel }: {
   model: Model
+  buffed: BuffedModel | null
   showName: boolean
   collapsedModels: Set<string>
   onToggleModel: (id: string) => void
@@ -238,12 +282,16 @@ function ModelBlock({ model, showName, collapsedModels, onToggleModel }: {
       )}
       {!collapsedModels.has(model.id) && (
         <div className="grid grid-cols-3 gap-2">
-          <StatTile label="M" value={model.movement} />
-          <StatTile label="T" value={model.toughness} />
-          <StatTile label="W" value={model.wounds} />
-          <StatTile label="SV" value={model.save} />
-          <StatTile label="LD" value={model.leadership} />
-          <StatTile label="OC" value={model.objectiveControl} />
+          <StatTile
+            label="M" value={model.movement} buff={buffed?.stats.movement} roll={buffed?.advance}
+          />
+          <StatTile label="T" value={model.toughness} buff={buffed?.stats.toughness} />
+          <StatTile label="W" value={model.wounds} buff={buffed?.stats.wounds} />
+          <StatTile label="SV" value={model.save} buff={buffed?.stats.save} />
+          <StatTile label="LD" value={model.leadership} buff={buffed?.stats.leadership} />
+          <StatTile
+            label="OC" value={model.objectiveControl} buff={buffed?.stats.objectiveControl}
+          />
         </div>
       )}
     </div>
@@ -279,15 +327,22 @@ function mergeIdenticalModels(models: Model[]): Model[] {
   return Array.from(merged.values())
 }
 
-function ModelsSubView({ unit, attachedUnits, attachmentRoles = {}, collapsedModels, onToggleModel }: {
+function ModelsSubView({
+  unit, attachedUnits, attachmentRoles = {}, collapsedModels, onToggleModel, appliedEffects
+}: {
   unit: Unit
   attachedUnits?: Unit[]
   attachmentRoles?: Record<string, string>
   collapsedModels: Set<string>
   onToggleModel: (id: string) => void
+  appliedEffects: AppliedEffect[]
 }) {
   const hostModels = mergeIdenticalModels(unit.models)
   const multiModel = hostModels.length > 1
+  // modelNames: a merged block's name joins its models' names with ", "
+  // (see mergeIdenticalModels); model-only buffs need them separately.
+  const buff = (model: Model, modelNames: string[]) =>
+    appliedEffects.length > 0 ? buffModel(model, appliedEffects, modelNames) : null
 
   return (
     <div className="space-y-4">
@@ -295,6 +350,7 @@ function ModelsSubView({ unit, attachedUnits, attachmentRoles = {}, collapsedMod
         <ModelBlock
           key={model.id}
           model={model}
+          buffed={buff(model, model.name.split(', '))}
           showName={multiModel}
           collapsedModels={collapsedModels}
           onToggleModel={onToggleModel}
@@ -309,6 +365,7 @@ function ModelsSubView({ unit, attachedUnits, attachmentRoles = {}, collapsedMod
             <ModelBlock
               key={model.id}
               model={model}
+              buffed={buff(model, [model.name])}
               showName={leader.models.length > 1}
               collapsedModels={collapsedModels}
               onToggleModel={onToggleModel}
@@ -320,7 +377,11 @@ function ModelsSubView({ unit, attachedUnits, attachmentRoles = {}, collapsedMod
   )
 }
 
-export function UnitDetail({ unit, attachedUnits, attachmentRoles = {}, unitImages, onImagesChange, onBack, abilityNotes = {}, abilityPhases = {}, commonAbilitiesByUnit = {}, keywordColors = {}, onKeywordColor }: UnitDetailProps) {
+export function UnitDetail({
+  unit, attachedUnits, attachmentRoles = {}, unitImages, onImagesChange, onBack,
+  abilityNotes = {}, abilityPhases = {}, commonAbilitiesByUnit = {}, keywordColors = {},
+  onKeywordColor, appliedEffects = []
+}: UnitDetailProps) {
   const [activeContent, setActiveContent] = useState<'models' | 'weapons' | 'abilities'>('models')
   const [collapsedModels, setCollapsedModels] = useState<Set<string>>(new Set())
   const imageInputRef = useRef<HTMLInputElement>(null)
@@ -449,11 +510,16 @@ export function UnitDetail({ unit, attachedUnits, attachmentRoles = {}, unitImag
           attachmentRoles={attachmentRoles}
           collapsedModels={collapsedModels}
           onToggleModel={toggleModel}
+          appliedEffects={appliedEffects}
         />
       )
     }
     if (tab === 'weapons') {
-      return <WeaponsSubView unit={unit} attachedUnits={attachedUnits} />
+      return (
+        <WeaponsSubView
+          unit={unit} attachedUnits={attachedUnits} appliedEffects={appliedEffects}
+        />
+      )
     }
     const unitCommon = commonAbilitiesByUnit[unit.id] ?? []
     const hasHostAbilities = unit.abilities.length > 0 || unitCommon.length > 0

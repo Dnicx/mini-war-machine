@@ -223,23 +223,33 @@ export function weaponInScope(weapon: Weapon, scope: BuffWeaponScope | undefined
 
 const isUnitRoll = (roll: BuffRoll) => roll === 'advance' || roll === 'charge'
 
-export function buffModel(model: Model, applied: AppliedEffect[]): BuffedModel {
-  // A modelOnly effect counts only on its own model's tiles.
-  const relevant = applied.filter(item =>
-    !item.effect.modelOnly || item.sourceModel === model.name)
-  const withCondition = (item: AppliedEffect) => ({ applied: item, condition: conditionOf(item) })
+// modelNames: names of the models merged into this stat block (identical
+// profiles share one block); defaults to the model's own name.
+export function buffModel(
+  model: Model, applied: AppliedEffect[], modelNames: string[] = [model.name]
+): BuffedModel {
+  const items: { applied: AppliedEffect, condition?: string }[] = []
+  for (const item of applied) {
+    let extraCondition: string | undefined
+    if (item.effect.modelOnly) {
+      // A modelOnly effect counts only on its own model's tiles.
+      if (!item.sourceModel || !modelNames.includes(item.sourceModel)) continue
+      // A block shared with other models shows it as conditional, as weapons do.
+      if (modelNames.some(name => name !== item.sourceModel)) {
+        extraCondition = `${item.sourceModel} only`
+      }
+    }
+    items.push({ applied: item, condition: conditionOf(item, extraCondition) })
+  }
 
   const stats = {} as Record<BuffUnitStat, StatResult>
   for (const stat of UNIT_STATS) {
-    const items = relevant
-      .filter(item => item.effect.kind === 'unitStat' && item.effect.stat === stat)
-      .map(withCondition)
-    stats[stat] = computeStat(stat, model[stat], items)
+    const statItems = items.filter(({ applied: item }) =>
+      item.effect.kind === 'unitStat' && item.effect.stat === stat)
+    stats[stat] = computeStat(stat, model[stat], statItems)
   }
-  const rollItems = (roll: BuffRoll) => relevant
-    .filter(item => (item.effect.kind === 'roll' || item.effect.kind === 'reroll')
-      && item.effect.roll === roll)
-    .map(withCondition)
+  const rollItems = (roll: BuffRoll) => items.filter(({ applied: item }) =>
+    (item.effect.kind === 'roll' || item.effect.kind === 'reroll') && item.effect.roll === roll)
   return {
     stats,
     advance: computeRoll(rollItems('advance')),

@@ -94,6 +94,18 @@ describe('buffModel stats', () => {
     expect(buffModel(model(), effects).stats.objectiveControl.value).toBe('2')
   })
 
+  it('shows modelOnly effects as conditional on a merged model block', () => {
+    const effect: BuffEffect = {
+      kind: 'unitStat', stat: 'objectiveControl', change: 'set', setTo: '10', modelOnly: true
+    }
+    const effects = [applied(effect, 'Seeker', 'Sergeant')]
+    const result = buffModel(model(), effects, ['Sergeant', 'Intercessor'])
+    expect(result.stats.objectiveControl.value).toBe('2')
+    expect(result.stats.objectiveControl.conditionals).toEqual([
+      { text: 'OC = 10', condition: 'Sergeant only', source: 'Seeker' }
+    ])
+  })
+
   it('collects advance and charge rolls', () => {
     const result = buffModel(model(), [
       applied({ kind: 'roll', roll: 'charge', amount: 1 }),
