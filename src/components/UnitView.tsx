@@ -5,7 +5,7 @@ import { UnitDetail } from './UnitDetail'
 import { KeywordPill } from './KeywordPill'
 import { loadKeywordColors, saveKeywordColors, normalizeKeyword } from '../lib/storage'
 import { useBuffs } from '../lib/buffContext'
-import { appliedEffectsForUnit } from '../lib/buffs'
+import { appliedEffectsForUnit, buffModel, type AppliedEffect } from '../lib/buffs'
 
 interface UnitViewProps {
   roster: Roster
@@ -37,7 +37,10 @@ const REDUNDANT_KEYWORD_PREFIXES = [
   'faction:',
 ]
 
-function UnitStatBlock({ unit }: { unit: Unit }) {
+function UnitStatBlock({ unit, appliedEffects }: {
+  unit: Unit
+  appliedEffects: AppliedEffect[]
+}) {
   const groups = new Map<string, { names: string[]; m: typeof unit.models[0] }>()
   for (const model of unit.models) {
     const key = [model.movement, model.toughness, model.save, model.wounds, model.leadership, model.objectiveControl].join('|')
@@ -53,25 +56,36 @@ function UnitStatBlock({ unit }: { unit: Unit }) {
   return (
     <div>
       <div className="space-y-0.5">
-        {entries.map(({ names, m }) => (
-          <div key={names.join(',')} className="text-xs leading-relaxed">
-            {showNames && (
-              <span className="font-semibold text-text">{names.join(' / ')}{'  '}</span>
-            )}
-            <span className="text-sm/3">
-              {[
-                ['M', m.movement], ['T', m.toughness], ['Sv', m.save],
-                ['W', m.wounds], ['Ld', m.leadership], ['OC', m.objectiveControl],
-              ].map(([label, value], i) => (
-                <span key={label}>
-                  {i > 0 && ' '}
-                  <span className="text-text/40">{label} </span>
-                  <span className="text-text font-medium">{value}</span>
-                </span>
-              ))}
-            </span>
-          </div>
-        ))}
+        {entries.map(({ names, m }) => {
+          // Compact line: only unconditional changes, as a recolored value.
+          // A model-only buff on a shared line is conditional, so it is left out.
+          const buffed = appliedEffects.length > 0 ? buffModel(m, appliedEffects, names) : null
+          return (
+            <div key={names.join(',')} className="text-xs leading-relaxed">
+              {showNames && (
+                <span className="font-semibold text-text">{names.join(' / ')}{'  '}</span>
+              )}
+              <span className="text-sm/3">
+                {([
+                  ['M', 'movement'], ['T', 'toughness'], ['Sv', 'save'],
+                  ['W', 'wounds'], ['Ld', 'leadership'], ['OC', 'objectiveControl'],
+                ] as const).map(([label, stat], i) => {
+                  const result = buffed?.stats[stat]
+                  let color = 'text-text'
+                  if (result?.direction === 'up') color = 'text-buff-up'
+                  else if (result?.direction === 'down') color = 'text-buff-down'
+                  return (
+                    <span key={label}>
+                      {i > 0 && ' '}
+                      <span className="text-text/40">{label} </span>
+                      <span className={`${color} font-medium`}>{result?.value ?? m[stat]}</span>
+                    </span>
+                  )
+                })}
+              </span>
+            </div>
+          )
+        })}
       </div>
       {invulnValues.length > 0 && (
         <div className="mt-0.5 text-xs leading-relaxed">
@@ -196,12 +210,14 @@ export function UnitView({ roster, unitImages, onImagesChange, attachments = {},
               <div key={unit.id} className="bg-surface2/30 rounded-2xl p-1.5 space-y-1.5">
                 <UnitCard unit={unit} unitImages={unitImages} onSelect={selectUnit}
                   commonAbilities={commonAbilitiesByUnit[unit.id] ?? []}
-                  keywordColors={keywordColors} onKeywordColor={setKeywordColor} />
+                  keywordColors={keywordColors} onKeywordColor={setKeywordColor}
+                  appliedEffects={effectsFor(unit.id)} />
                 {attachedLeaders.map(leader => (
                   <UnitCard key={leader.id} unit={leader} unitImages={unitImages} onSelect={selectUnit}
                     commonAbilities={commonAbilitiesByUnit[leader.id] ?? []}
                     roleLabel={attachmentRoles[leader.id]}
-                    keywordColors={keywordColors} onKeywordColor={setKeywordColor} />
+                    keywordColors={keywordColors} onKeywordColor={setKeywordColor}
+                    appliedEffects={effectsFor(leader.id)} />
                 ))}
               </div>
             )
@@ -210,7 +226,8 @@ export function UnitView({ roster, unitImages, onImagesChange, attachments = {},
           return (
             <UnitCard key={unit.id} unit={unit} unitImages={unitImages} onSelect={selectUnit}
               commonAbilities={commonAbilitiesByUnit[unit.id] ?? []}
-              keywordColors={keywordColors} onKeywordColor={setKeywordColor} />
+              keywordColors={keywordColors} onKeywordColor={setKeywordColor}
+              appliedEffects={effectsFor(unit.id)} />
           )
         })
       )}
@@ -218,7 +235,10 @@ export function UnitView({ roster, unitImages, onImagesChange, attachments = {},
   )
 }
 
-function UnitCard({ unit, unitImages, onSelect, commonAbilities = [], roleLabel, keywordColors, onKeywordColor }: {
+function UnitCard({
+  unit, unitImages, onSelect, commonAbilities = [], roleLabel, keywordColors, onKeywordColor,
+  appliedEffects
+}: {
   unit: Unit
   unitImages: Record<string, string>
   onSelect: (id: string) => void
@@ -227,6 +247,7 @@ function UnitCard({ unit, unitImages, onSelect, commonAbilities = [], roleLabel,
   roleLabel?: string
   keywordColors: Record<string, number>
   onKeywordColor: (name: string, slot: number) => void
+  appliedEffects: AppliedEffect[]
 }) {
   const imageUrl = unitImages[unit.id]
   const unitNameLower = unit.name.toLowerCase()
@@ -264,7 +285,7 @@ function UnitCard({ unit, unitImages, onSelect, commonAbilities = [], roleLabel,
           )}
         </div>
         <div className="mt-1.5">
-          <UnitStatBlock unit={unit} />
+          <UnitStatBlock unit={unit} appliedEffects={appliedEffects} />
         </div>
         {(visibleKeywords.length > 0 || commonAbilities.length > 0) && (
           <div className="flex flex-wrap gap-1 mt-2">
