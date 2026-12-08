@@ -1,6 +1,6 @@
 import type {
-  BuffDefinition, BuffEffect, BuffOption, BuffRoll, BuffUnitStat, BuffWeaponScope, BuffWeaponStat,
-  Model, Weapon
+  Ability, ActiveBuff, BuffDefinition, BuffEffect, BuffOption, BuffRoll, BuffUnitStat,
+  BuffWeaponScope, BuffWeaponStat, Model, Weapon
 } from '../types/roster'
 
 // Pure buff math: turns active buff effects into display values for model and
@@ -361,4 +361,38 @@ export function summarizeBuff(buff: BuffDefinition): string {
   return buff.options
     .map(option => `${option.name || 'Option'}: ${summarizeOption(option)}`)
     .join(' / ')
+}
+
+// Records one activation. Effects and names are copied from the definition
+// (see ActiveBuff for why).
+export function createActiveBuff(
+  ability: Ability, buff: BuffDefinition, option: BuffOption, unitIds: string[]
+): ActiveBuff {
+  return {
+    id: `active-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    abilityName: ability.name,
+    buffName: buff.name,
+    optionName: buff.options.length > 1 ? option.name : '',
+    effects: option.effects,
+    note: ability.notes || undefined,
+    sourceModel: ability.sourceUnit,
+    unitIds,
+    activatedAt: Date.now()
+  }
+}
+
+// Balloon/panel label, e.g. "Combat Doctrines: Devastator Doctrine".
+export function activeBuffLabel(active: ActiveBuff): string {
+  const detail = active.optionName || active.buffName
+  return detail ? `${active.abilityName}: ${detail}` : active.abilityName
+}
+
+// Effects of the active buffs on one table unit, keyed by its host unit id
+// (TargetUnit.unitId), ready for buffModel / buffWeapon.
+export function appliedEffectsForUnit(active: ActiveBuff[], hostUnitId: string): AppliedEffect[] {
+  return active
+    .filter(item => item.unitIds.includes(hostUnitId))
+    .flatMap(item => item.effects.map(effect => ({
+      effect, source: activeBuffLabel(item), sourceModel: item.sourceModel
+    })))
 }

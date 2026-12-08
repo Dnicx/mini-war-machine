@@ -3,6 +3,7 @@ import { Flag, ChevronDown, ChevronUp } from 'lucide-react'
 import type { Stratagem, Phase, TurnOwner } from '../types/roster'
 import { effectiveTurnOwner } from '../lib/turnOwnerHeuristics'
 import { PHASE_ICONS } from '../lib/phaseIcons'
+import { BuffActivateButton } from './BuffActivateButton'
 
 const PHASES: Phase[] = [
   'Start of Game', 'Start of Battle Round', 'Command', 'Movement', 'Shooting', 'Charge', 'Fight'
@@ -116,11 +117,13 @@ function PhaseSection({ label, Icon, stratagems }: PhaseSectionProps) {
 
 interface StratagemGridCardProps {
   stratagem: Stratagem
+  // See PlayAbilityCard's unitId.
+  unitId?: string
 }
 
 // Exported so the Phase view can reuse the same stratagem card presentation
 // instead of its own (kept visually consistent with the Stratagems view).
-export function StratagemGridCard({ stratagem }: StratagemGridCardProps) {
+export function StratagemGridCard({ stratagem, unitId }: StratagemGridCardProps) {
   const [isCollapsed, setIsCollapsed] = useState(true)
   const phases = phasesOf(stratagem)
   const bandColor = turnOwnerColor(effectiveTurnOwner(stratagem))
@@ -174,6 +177,7 @@ export function StratagemGridCard({ stratagem }: StratagemGridCardProps) {
           const PhaseIcon = PHASE_ICONS[phase]
           return <PhaseIcon key={phase} size={18} className="text-text2" />
         })}
+        <BuffActivateButton ability={stratagem} unitId={unitId} />
       </div>
     </div>
   )

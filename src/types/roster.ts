@@ -211,6 +211,27 @@ export interface Plan {
   attachments?: Record<string, string>
 }
 
+// One activation of a buff during a game, on one or more units. The chosen
+// option's effects and names are copied in, so later Planner edits or Play
+// view id differences cannot change or orphan a buff already in play.
+export interface ActiveBuff {
+  id: string
+  abilityName: string
+  // Buff name (only set when the ability has several buffs).
+  buffName: string
+  // Option name for pick-one buffs; empty otherwise.
+  optionName: string
+  effects: BuffEffect[]
+  // Planner note of the ability, shown in the active buffs panel.
+  note?: string
+  // Datasheet name of the source unit; identifies its model for modelOnly
+  // effects (a character's model shares its unit's name).
+  sourceModel?: string
+  // Host unit ids (TargetUnit.unitId) the buff was applied to.
+  unitIds: string[]
+  activatedAt: number
+}
+
 export interface GameState {
   battleRound: number
   turnOwner: TurnOwner

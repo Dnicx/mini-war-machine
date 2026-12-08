@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Plus, Trash2, X, Zap } from 'lucide-react'
+import { Plus, Trash2, X } from 'lucide-react'
+import { appIcon } from '../config/icons'
 import type {
   Ability, BuffDefinition, BuffEffect, BuffOption, BuffRoll, BuffTarget, BuffUnitStat,
   BuffWeaponScope, BuffWeaponStat
 } from '../types/roster'
 import { ROLL_LABELS, STAT_LABELS, summarizeBuff } from '../lib/buffs'
+
+const BuffIcon = appIcon('buff')
 
 // Planner UI for an ability's buffs: a compact row on each card (BuffRow)
 // that opens a bottom-sheet editor (BuffEditorSheet). See docs/buff-design.md.
@@ -52,7 +55,7 @@ export function BuffRow({ ability, onChange }: BuffRowProps) {
           <span className="flex-1 min-w-0 space-y-0.5">
             {buffs.map(buff => (
               <span key={buff.id} className="flex items-start gap-1 text-text">
-                <Zap size={14} className="text-accent flex-shrink-0 mt-0.5" />
+                <BuffIcon size={14} className="text-accent flex-shrink-0 mt-0.5" />
                 <span className="min-w-0 break-words">
                   {buff.name && <span className="font-semibold">{buff.name}: </span>}
                   {summarizeBuff(buff)}
