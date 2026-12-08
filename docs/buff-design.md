@@ -87,8 +87,9 @@ changes.
   cancel out to the plain base value.
 - Roll modifier and re-roll appear in tinted chips on a second line inside
   the related tile, at fixed slots: modifier left, re-roll right.
-  Hit → BS/WS, Wound → S, Damage → D. Advance/Charge are not shown on tiles
-  for now (not a characteristic; revisit with invulnerable saves).
+  Hit → BS/WS, Wound → S, Damage → D, Advance → M (advancing is part of
+  movement). Charge is not shown on tiles for now (it is not a
+  characteristic; revisit with invulnerable saves).
 - Weapon-scoped buffs show on every matching weapon.
 - Granted keyword: extra pill in up color.
 - Conditional effects are not added to the shown value. The value gets an

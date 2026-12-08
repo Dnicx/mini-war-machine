@@ -8,7 +8,8 @@ interface StatTileProps {
   highlight?: boolean
   // Active buff result for this characteristic (Play mode only).
   buff?: StatResult
-  // Roll buffs shown in this tile: Hit on BS/WS, Wound on S, Damage on D.
+  // Roll buffs shown in this tile: Hit on BS/WS, Wound on S, Damage on D,
+  // Advance on M.
   roll?: RollResult
 }
 

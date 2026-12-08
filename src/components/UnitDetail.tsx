@@ -282,7 +282,9 @@ function ModelBlock({ model, buffed, showName, collapsedModels, onToggleModel }:
       )}
       {!collapsedModels.has(model.id) && (
         <div className="grid grid-cols-3 gap-2">
-          <StatTile label="M" value={model.movement} buff={buffed?.stats.movement} />
+          <StatTile
+            label="M" value={model.movement} buff={buffed?.stats.movement} roll={buffed?.advance}
+          />
           <StatTile label="T" value={model.toughness} buff={buffed?.stats.toughness} />
           <StatTile label="W" value={model.wounds} buff={buffed?.stats.wounds} />
           <StatTile label="SV" value={model.save} buff={buffed?.stats.save} />
