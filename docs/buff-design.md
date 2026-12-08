@@ -46,10 +46,11 @@ changes.
 
 ## Activation (Play)
 
-- Buff icon (`Sparkles`, configurable as `buff` in `ui.config.json`; not ⚡,
-  which is the Charge phase icon) at the bottom of the card's right-hand
-  strip, in Phase, Stratagems and Unit views; only on abilities with a buff
-  defined. Dim when inactive, filled accent when active anywhere (matched by
+- Buff icon (`ArrowUp` placeholder, configurable as `buff` in
+  `ui.config.json`; not ⚡, which is the Charge phase icon) at the bottom of
+  the card's right-hand strip, in Phase, Stratagems and Unit views; only on
+  abilities with a buff defined. Boxed in an accent outline so it reads as a
+  button; filled accent when active anywhere (matched by
   ability name). Below, "⚡" means this button.
 - The activation sheet only opens when there is a choice to make (which
   buff, which option, which units); otherwise the buff applies at once.
@@ -70,7 +71,7 @@ changes.
 
 ## Active buffs bar and panel
 
-- Thin bar above the tab bar: `✨ 3 active · names…`. Hidden when nothing is
+- Thin bar above the tab bar: `↑ 3 active · names…`. Hidden when nothing is
   active. Tap (no drag) opens the panel.
 - Panel: flat list, newest first. Row: name (+ option), target units (first 3
   then "+N more", or "All units" when every unit is covered), auto summary +

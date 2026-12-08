@@ -2,7 +2,8 @@ import { appIcon } from '../config/icons'
 import type { Ability } from '../types/roster'
 import { useBuffs } from '../lib/buffContext'
 
-// Not lucide's Zap: that is already the Charge phase icon in the same strip.
+// Placeholder icon. Not lucide's Zap: that is already the Charge phase icon
+// in the same strip.
 const BuffIcon = appIcon('buff')
 
 // Buff button at the bottom of a Play card's right-hand strip. Only shown in Play mode
@@ -22,11 +23,14 @@ export function BuffActivateButton({ ability, unitId }: { ability: Ability, unit
         e.stopPropagation()
         buffs.activate(ability, unitId)
       }}
-      className={`mt-auto p-1 rounded ${isActive ? 'text-accent' : 'text-text2/60'}
-        hover:text-accent`}
+      // Boxed so it reads as a button next to the strip's phase icons, which
+      // are labels only. Filled while the buff is active.
+      className={`mt-auto p-1 rounded-md border border-accent ${
+        isActive ? 'bg-accent text-white' : 'bg-accent/15 text-accent'
+      }`}
       aria-label={`Activate buff: ${ability.name}`}
     >
-      <BuffIcon size={18} fill={isActive ? 'currentColor' : 'none'} />
+      <BuffIcon size={18} />
     </button>
   )
 }
