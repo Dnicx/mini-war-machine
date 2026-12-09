@@ -75,9 +75,8 @@ changes.
   active. Tap (no drag) opens the panel.
 - Panel: flat list, newest first. Row: thumbnail of the source unit (unit
   abilities only; placeholder when it has no picture), name (+ option),
-  target units (first 3
-  then "+N more", or "All units" when every unit is covered), auto summary +
-  planner note, ✕ to discard. No "Clear all" for now.
+  target units (first 3 then "+N more", or "All units" when every unit is
+  covered), auto summary + planner note, ✕ to discard. No "Clear all" for now.
 - Persistence: one store tagged with the roster id. Survives exit/reload;
   cleared when a different roster is loaded or the roster is updated.
 
