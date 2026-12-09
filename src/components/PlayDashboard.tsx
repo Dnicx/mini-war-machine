@@ -836,6 +836,7 @@ export function PlayDashboard({ roster, onBackToPlanner }: PlayDashboardProps) {
         <ActiveBuffsBar
           activeBuffs={activeBuffs}
           targetUnits={targetUnits}
+          unitImages={unitImages}
           onRemove={buffContextValue.removeActiveBuff}
         />
         <div className="bg-surface border-t border-surface2 flex">
