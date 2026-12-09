@@ -94,7 +94,7 @@ changes.
 - Weapon-scoped buffs show on every matching weapon.
 - Granted keyword: extra pill in up color.
 - Conditional effects are not added to the shown value. The value gets an
-  amber dotted underline (conditional pill: dashed outline); tapping shows a
+  amber underline (conditional pill: dashed outline); tapping shows a
   balloon listing each condition, amount and source.
 - Unit list line (`UnitStatBlock`): only the modified value in up/down color.
   No brackets, chips, badges or conditionals.

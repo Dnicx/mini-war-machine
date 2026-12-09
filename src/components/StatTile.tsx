@@ -58,11 +58,11 @@ export function StatTile({ label, value, highlight, buff, roll }: StatTileProps)
     <div className="bg-surface2 rounded-lg p-2 text-center min-w-[3.5rem]">
       <div className="text-text2 text-xs uppercase tracking-wide">{label}</div>
       {conditionals.length > 0 ? (
-        // Conditional buffs are not in the value; the dotted underline hints
+        // Conditional buffs are not in the value; the amber underline hints
         // that tapping shows them.
         <BuffBalloonTrigger
           notes={conditionals}
-          className={`font-bold text-base ${valueColor} underline decoration-dotted
+          className={`font-bold text-base ${valueColor} underline
             decoration-2 decoration-buff-cond underline-offset-4`}
         >
           {valueContent}
