@@ -121,7 +121,8 @@ export interface RosterMeta {
 
 // Model characteristics a buff can change (keys of Model).
 export type BuffUnitStat =
-  'movement' | 'toughness' | 'save' | 'wounds' | 'leadership' | 'objectiveControl'
+  | 'movement' | 'toughness' | 'save' | 'wounds' | 'leadership' | 'objectiveControl'
+  | 'invulnerableSave' | 'feelNoPain'
 // Weapon characteristics a buff can change (keys of Weapon).
 export type BuffWeaponStat = 'range' | 'attacks' | 'bs' | 's' | 'ap' | 'damage'
 // hit/wound/damage are weapon rolls; advance/charge are unit rolls.

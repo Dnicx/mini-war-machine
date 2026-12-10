@@ -108,9 +108,11 @@ changes.
   is not a characteristic; `Model.feelNoPain` is read from a rule named
   "Feel No Pain X+" on the unit or model (best value wins; a bare "Feel No
   Pain" rule gives none). Rosters saved before the field are migrated on load.
-- Planned: both become buffable stats (lower is better). For these two,
-  "Set to" keeps the better of base and set value, since a model uses only
-  its best invulnerable save / Feel No Pain.
+- Both are buffable unit characteristics ("Inv. Save", "FNP"; lower is
+  better). For these two the editor's "Set to" reads "Gain" and keeps the
+  better of base and gained value, since a model uses only its best
+  invulnerable save / Feel No Pain. Improve/worsen on a missing one does
+  nothing.
 - Planned display: a row of pills under the model tiles, one tile column
   wide, fixed slots: invulnerable save (shield) left, Charge (Zap, same chips
   as other tiles) middle, Feel No Pain (HeartPulse) right. Unit list line

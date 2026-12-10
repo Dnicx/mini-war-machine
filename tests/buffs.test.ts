@@ -116,6 +116,42 @@ describe('buffModel stats', () => {
   })
 })
 
+describe('invulnerable save and Feel No Pain', () => {
+  const gain = (stat: 'invulnerableSave' | 'feelNoPain', setTo: string, source = 'Test') =>
+    applied({ kind: 'unitStat', stat, change: 'set', setTo }, source)
+
+  it('gains a value the model does not have', () => {
+    const result = buffModel(model(), [gain('invulnerableSave', '4+')]).stats.invulnerableSave
+    expect(result).toMatchObject({ base: '-', value: '4+' })
+  })
+
+  it('keeps the better of the base and the gained value', () => {
+    expect(buffModel(model({ feelNoPain: '6+' }), [gain('feelNoPain', '5+')])
+      .stats.feelNoPain).toMatchObject({ value: '5+', direction: 'up' })
+    expect(buffModel(model({ feelNoPain: '4+' }), [gain('feelNoPain', '6+')])
+      .stats.feelNoPain).toMatchObject({ value: '4+', direction: null })
+  })
+
+  it('keeps the best of several gains, whatever their order', () => {
+    const result = buffModel(model(), [gain('feelNoPain', '4+'), gain('feelNoPain', '5+')])
+    expect(result.stats.feelNoPain.value).toBe('4+')
+  })
+
+  it('improves an existing value and leaves a missing one alone', () => {
+    const improve = applied({
+      kind: 'unitStat', stat: 'invulnerableSave', change: 'improve', amount: 1
+    })
+    expect(buffModel(model({ invulnerableSave: '5+' }), [improve])
+      .stats.invulnerableSave).toMatchObject({ value: '4+', direction: 'up' })
+    expect(buffModel(model(), [improve]).stats.invulnerableSave.value).toBe('-')
+  })
+
+  it('summarizes a gain in the rules\' wording', () => {
+    expect(summarizeEffect({ kind: 'unitStat', stat: 'feelNoPain', change: 'set', setTo: '5+' }))
+      .toBe('Gain FNP 5+')
+  })
+})
+
 describe('buffWeapon stats', () => {
   it('handles AP, dice and inch values', () => {
     const result = buffWeapon(weapon({ attacks: 'D6+1', damage: 'D3' }), ['Intercessor'], [
