@@ -1,11 +1,17 @@
 import { useState, useLayoutEffect, useRef, useEffect } from 'react'
-import { ChevronLeft, ChevronDown, ChevronUp, Camera, Swords, Shield, User, X } from 'lucide-react'
+import {
+  ChevronLeft, ChevronDown, ChevronUp, Camera, HeartPulse, Swords, Shield, User, X
+} from 'lucide-react'
 import { useCarouselDrag } from '../hooks/useCarouselDrag'
 import type { CarouselSide } from '../hooks/useCarouselDrag'
 import type { Unit, Model, Ability, Phase, Rule } from '../types/roster'
 import { StatTile } from './StatTile'
+import { StatPill } from './StatPill'
+import { PHASE_ICONS } from '../lib/phaseIcons'
 import { BuffBalloonTrigger } from './BuffBalloon'
-import { buffModel, buffWeapon, type AppliedEffect, type BuffedModel } from '../lib/buffs'
+import {
+  buffModel, buffWeapon, type AppliedEffect, type BuffedModel, type StatResult
+} from '../lib/buffs'
 import { PlayAbilityCard } from './PlayAbilityCard'
 import { SafeMarkdownRenderer } from './SafeMarkdownRenderer'
 import { KeywordPill } from './KeywordPill'
@@ -294,6 +300,39 @@ function ModelBlock({ model, buffed, showName, collapsedModels, onToggleModel }:
           />
         </div>
       )}
+      {!collapsedModels.has(model.id) && <ModelPills model={model} buffed={buffed} />}
+    </div>
+  )
+}
+
+const unbuffed = (value: string): StatResult =>
+  ({ base: value, value, direction: null, conditionals: [] })
+const hasValue = (value: string) => value !== '' && value !== '-' && value !== '—'
+
+// Pills under the tiles, in fixed slots so each stays in one place across
+// units: invulnerable save left, Charge middle, Feel No Pain right. A slot is
+// shown only when there is a value or a buff for it.
+function ModelPills({ model, buffed }: { model: Model, buffed: BuffedModel | null }) {
+  const invulnerable = buffed?.stats.invulnerableSave ?? unbuffed(model.invulnerableSave)
+  const feelNoPain = buffed?.stats.feelNoPain ?? unbuffed(model.feelNoPain)
+  const charge = buffed?.charge
+  const showInvulnerable = hasValue(invulnerable.value) || invulnerable.conditionals.length > 0
+  const showFeelNoPain = hasValue(feelNoPain.value) || feelNoPain.conditionals.length > 0
+  const showCharge = charge !== undefined && (charge.modifier !== 0 || charge.reroll !== null
+    || charge.conditionals.length > 0)
+  if (!showInvulnerable && !showFeelNoPain && !showCharge) return null
+
+  return (
+    <div className="grid grid-cols-3 gap-2 mt-2">
+      {showInvulnerable
+        ? <StatPill icon={Shield} label="Invulnerable save" buff={invulnerable} />
+        : <div />}
+      {showCharge
+        ? <StatPill icon={PHASE_ICONS.Charge} label="Charge" roll={charge} />
+        : <div />}
+      {showFeelNoPain
+        ? <StatPill icon={HeartPulse} label="Feel No Pain" buff={feelNoPain} />
+        : <div />}
     </div>
   )
 }
@@ -311,6 +350,7 @@ function mergeIdenticalModels(models: Model[]): Model[] {
       model.wounds,
       model.save,
       model.invulnerableSave,
+      model.feelNoPain,
       model.leadership,
       model.objectiveControl,
     ].join('|')

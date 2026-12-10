@@ -6,7 +6,7 @@ import type {
   Ability, BuffDefinition, BuffEffect, BuffOption, BuffRoll, BuffTarget, BuffUnitStat,
   BuffWeaponScope, BuffWeaponStat
 } from '../types/roster'
-import { ROLL_LABELS, STAT_LABELS, summarizeBuff } from '../lib/buffs'
+import { KEEP_BETTER_STATS, ROLL_LABELS, STAT_LABELS, summarizeBuff } from '../lib/buffs'
 
 const BuffIcon = appIcon('buff')
 
@@ -83,8 +83,10 @@ const inputClass = 'px-2 py-1 bg-surface2 border border-surface2 rounded text-te
   'focus:outline-none focus:border-accent min-w-0'
 const labelClass = 'text-xs text-text2'
 
-const UNIT_STATS: BuffUnitStat[] =
-  ['movement', 'toughness', 'save', 'wounds', 'leadership', 'objectiveControl']
+const UNIT_STATS: BuffUnitStat[] = [
+  'movement', 'toughness', 'save', 'invulnerableSave', 'feelNoPain', 'wounds', 'leadership',
+  'objectiveControl'
+]
 const WEAPON_STATS: BuffWeaponStat[] = ['range', 'attacks', 'bs', 's', 'ap', 'damage']
 const ROLLS: BuffRoll[] = ['hit', 'wound', 'damage', 'advance', 'charge']
 const isWeaponRoll = (roll: BuffRoll) => roll === 'hit' || roll === 'wound' || roll === 'damage'
@@ -173,6 +175,10 @@ function EffectEditor({ effect, onChange, onRemove }: {
   onChange: (effect: BuffEffect) => void
   onRemove?: () => void
 }) {
+  // Invulnerable save / Feel No Pain keep the better value, so "Set to" reads
+  // as the rules word it.
+  const setLabel = (effect.kind === 'unitStat' || effect.kind === 'weaponStat')
+    && KEEP_BETTER_STATS.has(effect.stat) ? 'Gain' : 'Set to'
   const statChange = (effect.kind === 'unitStat' || effect.kind === 'weaponStat') && (
     <>
       <select
@@ -185,7 +191,7 @@ function EffectEditor({ effect, onChange, onRemove }: {
       >
         <option value="improve">Improve by</option>
         <option value="worsen">Worsen by</option>
-        <option value="set">Set to</option>
+        <option value="set">{setLabel}</option>
       </select>
       {effect.change === 'set' ? (
         <input

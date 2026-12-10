@@ -58,14 +58,16 @@ export interface BuffedWeapon {
   conditionalKeywords: ConditionalNote[]
 }
 
-const UNIT_STATS: BuffUnitStat[] =
-  ['movement', 'toughness', 'save', 'wounds', 'leadership', 'objectiveControl']
+const UNIT_STATS: BuffUnitStat[] = [
+  'movement', 'toughness', 'save', 'invulnerableSave', 'feelNoPain', 'wounds', 'leadership',
+  'objectiveControl'
+]
 const WEAPON_STATS: BuffWeaponStat[] = ['range', 'attacks', 'bs', 's', 'ap', 'damage']
 
 export const STAT_LABELS: Record<BuffUnitStat | BuffWeaponStat, string> = {
   movement: 'M', toughness: 'T', save: 'Sv', wounds: 'W', leadership: 'Ld',
-  objectiveControl: 'OC', range: 'Range', attacks: 'A', bs: 'BS/WS', s: 'S', ap: 'AP',
-  damage: 'D'
+  objectiveControl: 'OC', invulnerableSave: 'Inv. Save', feelNoPain: 'FNP',
+  range: 'Range', attacks: 'A', bs: 'BS/WS', s: 'S', ap: 'AP', damage: 'D'
 }
 
 export const ROLL_LABELS: Record<BuffRoll, string> = {
@@ -73,7 +75,13 @@ export const ROLL_LABELS: Record<BuffRoll, string> = {
 }
 
 // For these a smaller number is better (3+ beats 4+, AP -2 beats -1).
-const LOWER_IS_BETTER = new Set<string>(['save', 'leadership', 'bs', 'ap'])
+const LOWER_IS_BETTER = new Set<string>([
+  'save', 'leadership', 'bs', 'ap', 'invulnerableSave', 'feelNoPain'
+])
+
+// A model uses only its best invulnerable save / Feel No Pain, so a buff that
+// gives one ("Gain" in the editor) never makes an existing one worse.
+export const KEEP_BETTER_STATS = new Set<string>(['invulnerableSave', 'feelNoPain'])
 
 type ParsedStat =
   | { kind: 'number', number: number, suffix: string }
@@ -133,6 +141,13 @@ function compareStat(stat: string, value: string, base: string): BuffDirection {
   return higher !== LOWER_IS_BETTER.has(stat) ? 'up' : 'down'
 }
 
+// The better of two values of a stat; an unparseable current value (e.g. '-',
+// no invulnerable save) always loses.
+function betterOf(stat: string, current: string, candidate: string): string {
+  if (!parseStat(current)) return candidate
+  return compareStat(stat, candidate, current) === 'up' ? candidate : current
+}
+
 function conditionOf(applied: AppliedEffect, extraCondition?: string): string | undefined {
   const parts = [applied.effect.condition?.trim(), extraCondition].filter(Boolean)
   return parts.length > 0 ? parts.join('; ') : undefined
@@ -158,15 +173,23 @@ function computeStat(
       continue
     }
     const effect = applied.effect as StatEffect
-    // Last activated set wins.
-    if (effect.change === 'set') setTo = effect.setTo?.trim() || setTo
+    // Last activated set wins, except where the better value is kept.
+    if (effect.change === 'set') {
+      const next = effect.setTo?.trim()
+      if (next) setTo = KEEP_BETTER_STATS.has(stat) ? betterOf(stat, setTo ?? base, next) : next
+    }
     else steps += (effect.change === 'improve' ? 1 : -1) * (effect.amount ?? 0)
   }
   // A set value replaces the characteristic before modifiers apply.
   // ASSUMPTION: matches the core rules' order; confirm for 11th edition.
   let value = setTo ?? base
   if (steps !== 0) value = shiftStat(stat, value, steps) ?? value
-  const direction = value === base ? null : compareStat(stat, value, base)
+  let direction = value === base ? null : compareStat(stat, value, base)
+  // Gaining an invulnerable save / Feel No Pain the model did not have ('-')
+  // is not comparable but is always an improvement.
+  if (value !== base && KEEP_BETTER_STATS.has(stat) && !parseStat(base) && parseStat(value)) {
+    direction = 'up'
+  }
   return { base, value, direction, conditionals }
 }
 
@@ -337,7 +360,11 @@ export function summarizeEffect(effect: BuffEffect, withDetails = true): string 
     case 'unitStat':
     case 'weaponStat': {
       const label = STAT_LABELS[effect.stat]
-      if (effect.change === 'set') text = `${label} = ${effect.setTo ?? ''}`
+      if (effect.change === 'set') {
+        text = KEEP_BETTER_STATS.has(effect.stat)
+          ? `Gain ${label} ${effect.setTo ?? ''}`
+          : `${label} = ${effect.setTo ?? ''}`
+      }
       else text = `${label} ${effect.change === 'improve' ? '↑' : '↓'}${effect.amount ?? 0}`
       break
     }
