@@ -122,7 +122,7 @@ describe('invulnerable save and Feel No Pain', () => {
 
   it('gains a value the model does not have', () => {
     const result = buffModel(model(), [gain('invulnerableSave', '4+')]).stats.invulnerableSave
-    expect(result).toMatchObject({ base: '-', value: '4+' })
+    expect(result).toMatchObject({ base: '-', value: '4+', direction: 'up' })
   })
 
   it('keeps the better of the base and the gained value', () => {

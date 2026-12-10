@@ -102,7 +102,7 @@ changes.
   buff on a block or weapon row shared with other models shows as
   conditional ("X only"). Attached leaders take their host unit's buffs.
 
-## Invulnerable save, Feel No Pain and Charge (in progress)
+## Invulnerable save, Feel No Pain and Charge
 
 - Data: invulnerable save is the model's `InSv` characteristic. Feel No Pain
   is not a characteristic; `Model.feelNoPain` is read from a rule named
@@ -113,10 +113,13 @@ changes.
   better of base and gained value, since a model uses only its best
   invulnerable save / Feel No Pain. Improve/worsen on a missing one does
   nothing.
-- Planned display: a row of pills under the model tiles, one tile column
-  wide, fixed slots: invulnerable save (shield) left, Charge (Zap, same chips
-  as other tiles) middle, Feel No Pain (HeartPulse) right. Unit list line
-  shows invulnerable save and Feel No Pain, recolored when buffed.
+- Display: a row of pills under the model tiles, one tile column wide, fixed
+  slots: invulnerable save (shield) left, Charge (Zap, same chips as other
+  tiles) middle, Feel No Pain (HeartPulse) right. A slot shows only with a
+  value or a buff; a buffed pill is tinted, a conditional one has an amber
+  bottom border that opens the balloon. Gaining one from none counts as up.
+  Unit list line: "Inv. Save … FNP …", each distinct value across the unit's
+  models, recolored when buffed.
 - Planned: a Save roll type (re-roll saves).
 
 ## Code

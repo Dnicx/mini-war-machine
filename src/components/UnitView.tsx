@@ -1,11 +1,13 @@
 import { useState, useEffect, useLayoutEffect, useRef } from 'react'
 import { User } from 'lucide-react'
-import type { Roster, Unit, Ability, Phase } from '../types/roster'
+import type { Roster, Unit, Ability, Model, Phase } from '../types/roster'
 import { UnitDetail } from './UnitDetail'
 import { KeywordPill } from './KeywordPill'
 import { loadKeywordColors, saveKeywordColors, normalizeKeyword } from '../lib/storage'
 import { useBuffs } from '../lib/buffContext'
-import { appliedEffectsForUnit, buffModel, type AppliedEffect } from '../lib/buffs'
+import {
+  appliedEffectsForUnit, buffModel, type AppliedEffect, type BuffDirection
+} from '../lib/buffs'
 
 interface UnitViewProps {
   roster: Roster
@@ -41,17 +43,41 @@ function UnitStatBlock({ unit, appliedEffects }: {
   unit: Unit
   appliedEffects: AppliedEffect[]
 }) {
-  const groups = new Map<string, { names: string[]; m: typeof unit.models[0] }>()
+  const groups = new Map<string, { names: string[]; m: typeof unit.models[0]; models: Model[] }>()
   for (const model of unit.models) {
     const key = [model.movement, model.toughness, model.save, model.wounds, model.leadership, model.objectiveControl].join('|')
     const existing = groups.get(key)
-    if (existing) existing.names.push(model.name)
-    else groups.set(key, { names: [model.name], m: model })
+    if (existing) {
+      existing.names.push(model.name)
+      existing.models.push(model)
+    } else groups.set(key, { names: [model.name], m: model, models: [model] })
   }
   const entries = Array.from(groups.values())
   const showNames = entries.length > 1
 
-  const invulnValues = [...new Set(unit.models.map(m => m.invulnerableSave).filter(v => v && v !== '-'))]
+  // Invulnerable save and Feel No Pain are listed once for the unit, as each
+  // distinct value across its models. Each model is buffed with its line's
+  // names, so a model-only buff on a shared line is left out like elsewhere.
+  const distinctValues = (stat: 'invulnerableSave' | 'feelNoPain') => {
+    const results = entries.flatMap(({ names, models }) => models.map(model =>
+      appliedEffects.length > 0
+        ? buffModel(model, appliedEffects, names).stats[stat]
+        : { value: model[stat], direction: null }))
+    const seen = new Map<string, BuffDirection>()
+    for (const { value, direction } of results) {
+      if (value && value !== '-' && !seen.has(value)) seen.set(value, direction)
+    }
+    return Array.from(seen, ([value, direction]) => ({ value, direction }))
+  }
+  const extraStats = [
+    { label: 'Inv. Save', values: distinctValues('invulnerableSave') },
+    { label: 'FNP', values: distinctValues('feelNoPain') }
+  ].filter(({ values }) => values.length > 0)
+  const directionColor = (direction: BuffDirection) => {
+    if (direction === 'up') return 'text-buff-up'
+    if (direction === 'down') return 'text-buff-down'
+    return 'text-text'
+  }
 
   return (
     <div>
@@ -71,9 +97,7 @@ function UnitStatBlock({ unit, appliedEffects }: {
                   ['W', 'wounds'], ['Ld', 'leadership'], ['OC', 'objectiveControl'],
                 ] as const).map(([label, stat], i) => {
                   const result = buffed?.stats[stat]
-                  let color = 'text-text'
-                  if (result?.direction === 'up') color = 'text-buff-up'
-                  else if (result?.direction === 'down') color = 'text-buff-down'
+                  const color = directionColor(result?.direction ?? null)
                   return (
                     <span key={label}>
                       {i > 0 && ' '}
@@ -87,10 +111,19 @@ function UnitStatBlock({ unit, appliedEffects }: {
           )
         })}
       </div>
-      {invulnValues.length > 0 && (
+      {extraStats.length > 0 && (
         <div className="mt-0.5 text-xs leading-relaxed">
-          <span className="text-text/40">Inv. Save </span>
-          <span className="text-text font-medium">{invulnValues.join(' / ')}</span>
+          {extraStats.map(({ label, values }, statIndex) => (
+            <span key={label} className={statIndex > 0 ? 'ml-2' : ''}>
+              <span className="text-text/40">{label} </span>
+              {values.map(({ value, direction }, valueIndex) => (
+                <span key={value}>
+                  {valueIndex > 0 && <span className="text-text/40"> / </span>}
+                  <span className={`${directionColor(direction)} font-medium`}>{value}</span>
+                </span>
+              ))}
+            </span>
+          ))}
         </div>
       )}
     </div>

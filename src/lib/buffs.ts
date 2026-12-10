@@ -184,7 +184,12 @@ function computeStat(
   // ASSUMPTION: matches the core rules' order; confirm for 11th edition.
   let value = setTo ?? base
   if (steps !== 0) value = shiftStat(stat, value, steps) ?? value
-  const direction = value === base ? null : compareStat(stat, value, base)
+  let direction = value === base ? null : compareStat(stat, value, base)
+  // Gaining an invulnerable save / Feel No Pain the model did not have ('-')
+  // is not comparable but is always an improvement.
+  if (value !== base && KEEP_BETTER_STATS.has(stat) && !parseStat(base) && parseStat(value)) {
+    direction = 'up'
+  }
   return { base, value, direction, conditionals }
 }
 

@@ -32,6 +32,25 @@ const chipClass = (up: boolean) =>
   `inline-flex items-center gap-0.5 px-1 rounded-full
   ${up ? 'text-buff-up bg-buff-up/20' : 'text-buff-down bg-buff-down/20'}`
 
+// Roll modifier chip, e.g. "🎲+1". Shared with StatPill (Charge).
+export function ModifierChip({ modifier }: { modifier: number }) {
+  return (
+    <span className={chipClass(modifier > 0)}>
+      <DieIcon />{modifier > 0 ? '+1' : '−1'}
+    </span>
+  )
+}
+
+// Re-roll chip; an empty label means re-roll all.
+export function RerollChip({ reroll }: { reroll: string }) {
+  return (
+    <span className={chipClass(true)}>
+      <RefreshCw size={11} strokeWidth={3} className="shrink-0" />
+      <DieIcon />{reroll}
+    </span>
+  )
+}
+
 export function StatTile({ label, value, highlight, buff, roll }: StatTileProps) {
   const displayValue = isEmpty(value) ? '—' : value
   const changed = buff !== undefined && buff.value !== buff.base
@@ -75,19 +94,10 @@ export function StatTile({ label, value, highlight, buff, roll }: StatTileProps)
         // in the same place whichever of the two is active.
         <div className="grid grid-cols-2 gap-x-1 mt-1 text-xs font-bold">
           <span className="justify-self-end">
-            {roll.modifier !== 0 && (
-              <span className={chipClass(roll.modifier > 0)}>
-                <DieIcon />{roll.modifier > 0 ? '+1' : '−1'}
-              </span>
-            )}
+            {roll.modifier !== 0 && <ModifierChip modifier={roll.modifier} />}
           </span>
           <span className="justify-self-start">
-            {roll.reroll !== null && (
-              <span className={chipClass(true)}>
-                <RefreshCw size={11} strokeWidth={3} className="shrink-0" />
-                <DieIcon />{roll.reroll}
-              </span>
-            )}
+            {roll.reroll !== null && <RerollChip reroll={roll.reroll} />}
           </span>
         </div>
       )}
