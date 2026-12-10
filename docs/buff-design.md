@@ -73,9 +73,10 @@ changes.
 
 - Thin bar above the tab bar: `↑ 3 active · names…`. Hidden when nothing is
   active. Tap (no drag) opens the panel.
-- Panel: flat list, newest first. Row: name (+ option), target units (first 3
-  then "+N more", or "All units" when every unit is covered), auto summary +
-  planner note, ✕ to discard. No "Clear all" for now.
+- Panel: flat list, newest first. Row: thumbnail of the source unit (unit
+  abilities only; placeholder when it has no picture), name (+ option),
+  target units (first 3 then "+N more", or "All units" when every unit is
+  covered), auto summary + planner note, ✕ to discard. No "Clear all" for now.
 - Persistence: one store tagged with the roster id. Survives exit/reload;
   cleared when a different roster is loaded or the roster is updated.
 
@@ -93,13 +94,28 @@ changes.
 - Weapon-scoped buffs show on every matching weapon.
 - Granted keyword: extra pill in up color.
 - Conditional effects are not added to the shown value. The value gets an
-  amber dotted underline (conditional pill: dashed outline); tapping shows a
+  amber underline (conditional pill: dashed outline); tapping shows a
   balloon listing each condition, amount and source.
 - Unit list line (`UnitStatBlock`): only the modified value in up/down color.
   No brackets, chips, badges or conditionals.
 - Unit detail model and weapon tiles: full display as above. A model-only
   buff on a block or weapon row shared with other models shows as
   conditional ("X only"). Attached leaders take their host unit's buffs.
+
+## Invulnerable save, Feel No Pain and Charge (in progress)
+
+- Data: invulnerable save is the model's `InSv` characteristic. Feel No Pain
+  is not a characteristic; `Model.feelNoPain` is read from a rule named
+  "Feel No Pain X+" on the unit or model (best value wins; a bare "Feel No
+  Pain" rule gives none). Rosters saved before the field are migrated on load.
+- Planned: both become buffable stats (lower is better). For these two,
+  "Set to" keeps the better of base and set value, since a model uses only
+  its best invulnerable save / Feel No Pain.
+- Planned display: a row of pills under the model tiles, one tile column
+  wide, fixed slots: invulnerable save (shield) left, Charge (Zap, same chips
+  as other tiles) middle, Feel No Pain (HeartPulse) right. Unit list line
+  shows invulnerable save and Feel No Pain, recolored when buffed.
+- Planned: a Save roll type (re-roll saves).
 
 ## Code
 

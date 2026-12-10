@@ -8,7 +8,7 @@ import type { BuffEffect, BuffWeaponScope, Model, Weapon } from '../src/types/ro
 function model(overrides: Partial<Model> = {}): Model {
   return {
     id: 'm1', name: 'Intercessor', count: 5, movement: '6"', toughness: '4', wounds: '2',
-    save: '3+', invulnerableSave: '-', leadership: '6+', objectiveControl: '2',
+    save: '3+', invulnerableSave: '-', feelNoPain: '-', leadership: '6+', objectiveControl: '2',
     weapons: [], rules: [], ...overrides
   }
 }

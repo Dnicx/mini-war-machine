@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronUp, X } from 'lucide-react'
+import { ChevronUp, User, X } from 'lucide-react'
 import type { ActiveBuff } from '../types/roster'
 import type { TargetUnit } from '../lib/unitFocus'
 import { activeBuffLabel, summarizeEffect } from '../lib/buffs'
@@ -18,10 +18,13 @@ const MAX_UNIT_NAMES = 3
 interface ActiveBuffsBarProps {
   activeBuffs: ActiveBuff[]
   targetUnits: TargetUnit[]
+  unitImages: Record<string, string>
   onRemove: (id: string) => void
 }
 
-export function ActiveBuffsBar({ activeBuffs, targetUnits, onRemove }: ActiveBuffsBarProps) {
+export function ActiveBuffsBar({
+  activeBuffs, targetUnits, unitImages, onRemove
+}: ActiveBuffsBarProps) {
   const [isOpen, setIsOpen] = useState(false)
   // Close once the last buff is removed, otherwise an empty panel lingers.
   const showPanel = isOpen && activeBuffs.length > 0
@@ -46,6 +49,7 @@ export function ActiveBuffsBar({ activeBuffs, targetUnits, onRemove }: ActiveBuf
         <ActiveBuffsPanel
           activeBuffs={activeBuffs}
           targetUnits={targetUnits}
+          unitImages={unitImages}
           onRemove={onRemove}
           onClose={() => setIsOpen(false)}
         />
@@ -58,7 +62,9 @@ interface ActiveBuffsPanelProps extends ActiveBuffsBarProps {
   onClose: () => void
 }
 
-function ActiveBuffsPanel({ activeBuffs, targetUnits, onRemove, onClose }: ActiveBuffsPanelProps) {
+function ActiveBuffsPanel({
+  activeBuffs, targetUnits, unitImages, onRemove, onClose
+}: ActiveBuffsPanelProps) {
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
@@ -81,6 +87,25 @@ function ActiveBuffsPanel({ activeBuffs, targetUnits, onRemove, onClose }: Activ
     const extra = names.length - MAX_UNIT_NAMES
     const shown = names.slice(0, MAX_UNIT_NAMES).join(', ')
     return extra > 0 ? `${shown}, +${extra} more` : shown
+  }
+
+  // Unit id of the unit whose ability gave the buff; undefined for
+  // stratagems and army abilities. sourceModel only holds a unit name, so
+  // same-name squads are told apart by the group the buff was applied to.
+  const sourceUnitId = (active: ActiveBuff): string | undefined => {
+    const name = active.sourceModel
+    if (!name) return undefined
+    const groups = [
+      ...targetUnits.filter(unit => active.unitIds.includes(unit.unitId)),
+      ...targetUnits
+    ]
+    const group = groups.find(unit => unit.unitNames.includes(name))
+    return group?.unitIds[group.unitNames.indexOf(name)]
+  }
+
+  const unitImagesFor = (active: ActiveBuff) => {
+    const unitId = sourceUnitId(active)
+    return unitId ? unitImages[unitId] : undefined
   }
 
   return createPortal(
@@ -108,6 +133,7 @@ function ActiveBuffsPanel({ activeBuffs, targetUnits, onRemove, onClose }: Activ
         <div className="overflow-y-auto p-3 space-y-2">
           {activeBuffs.map(active => (
             <div key={active.id} className="flex items-start gap-2 p-3 rounded-lg bg-surface2">
+              {active.sourceModel && <SourceThumbnail image={unitImagesFor(active)} />}
               <div className="flex-1 min-w-0 text-sm">
                 <span className="block font-semibold text-text">{activeBuffLabel(active)}</span>
                 <span className="block text-xs text-accent">{unitText(active.unitIds)}</span>
@@ -131,5 +157,17 @@ function ActiveBuffsPanel({ activeBuffs, targetUnits, onRemove, onClose }: Activ
       </div>
     </div>,
     document.body
+  )
+}
+
+// Picture of the unit whose ability gave the buff, or the same placeholder
+// the unit cards use when it has none.
+function SourceThumbnail({ image }: { image?: string }) {
+  return image ? (
+    <img src={image} alt="" className="w-10 h-10 rounded object-cover shrink-0" />
+  ) : (
+    <div className="w-10 h-10 rounded bg-surface3 flex items-center justify-center shrink-0">
+      <User size={20} className="text-text2" />
+    </div>
   )
 }

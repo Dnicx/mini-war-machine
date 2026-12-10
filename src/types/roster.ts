@@ -75,6 +75,8 @@ export interface Model {
   wounds: string
   save: string
   invulnerableSave: string
+  // Best "X+" from a "Feel No Pain X+" rule, '-' when none (see lib/feelNoPain).
+  feelNoPain: string
   leadership: string
   objectiveControl: string
   weapons: Weapon[]

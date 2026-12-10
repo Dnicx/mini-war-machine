@@ -1,5 +1,6 @@
 import { v4 as uuidv4 } from 'uuid'
 import type { Roster, Unit, Ability, Weapon, Rule, Keyword, Model } from '../types/roster'
+import { withFeelNoPain } from './feelNoPain'
 
 // Helper function to extract ability from profile
 function extractAbilityFromProfile(profile: Element, unitId: string, sourceUnit: string, prefix?: string): Ability | null {
@@ -266,6 +267,8 @@ function extractModels(unitSelection: Element, unitId: string, unitName: string,
       name: unitName,
       count,
       ...stats,
+      // Filled in from the unit's rules by mergeUnitModels.
+      feelNoPain: '-',
       weapons: modelWeapons,
       rules: modelRules
     })
@@ -325,6 +328,8 @@ function extractModels(unitSelection: Element, unitId: string, unitName: string,
         name: modelName,
         count,
         ...stats,
+        // Filled in from the unit's rules by mergeUnitModels.
+        feelNoPain: '-',
         weapons: modelWeapons,
         rules: modelRules
       })
@@ -384,13 +389,14 @@ export function mergeUnitModels(units: Unit[]): Unit[] {
       }
     })
 
-    return {
+    // Feel No Pain comes from rules, which are only complete at this point.
+    return withFeelNoPain({
       ...unit,
       abilities,
       keywords,
       rules,
       models: Array.from(modelsByName.values())
-    }
+    })
   })
 }
 

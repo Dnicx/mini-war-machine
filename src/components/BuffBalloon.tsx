@@ -9,7 +9,7 @@ const BALLOON_WIDTH = 224
 const VIEWPORT_MARGIN = 8
 
 // Wraps a trigger and toggles the balloon on tap. The trigger is a button so
-// the dotted underline reads as tappable.
+// the underline reads as tappable.
 export function BuffBalloonTrigger({ notes, className, children }: {
   notes: ConditionalNote[]
   className?: string
