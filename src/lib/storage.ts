@@ -2,6 +2,7 @@ import { v4 as uuidv4 } from 'uuid'
 import type {
   Roster, RosterMeta, Plan, PhasePlan, GameState, ActiveBuff
 } from '../types/roster'
+import { withFeelNoPain } from './feelNoPain'
 import { unitAbilityId } from './unitAbilityId'
 import { reconcilePlan } from './reconcilePlan'
 
@@ -18,12 +19,20 @@ function loadAllRosters(): Roster[] {
   if (!data) return []
   try {
     const rosters = JSON.parse(data) as Roster[]
-    // Migrate rosters saved before multi-detachment support,
-    // which stored a single `detachment` string
     return rosters.map(r => {
-      if (r.detachments) return r
-      const legacy = (r as Roster & { detachment?: string }).detachment
-      return { ...r, detachments: legacy ? [legacy] : [] }
+      let roster = r
+      // Migrate rosters saved before multi-detachment support,
+      // which stored a single `detachment` string
+      if (!roster.detachments) {
+        const legacy = (roster as Roster & { detachment?: string }).detachment
+        roster = { ...roster, detachments: legacy ? [legacy] : [] }
+      }
+      // Rosters saved before Feel No Pain was a model field: derive it from
+      // the stored rules, as the parsers do, so no re-import is needed.
+      const lacksFeelNoPain = roster.units.some(unit =>
+        unit.models.some(model => model.feelNoPain === undefined))
+      if (lacksFeelNoPain) roster = { ...roster, units: roster.units.map(withFeelNoPain) }
+      return roster
     })
   } catch { return [] }
 }

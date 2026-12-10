@@ -274,6 +274,8 @@ function extractModels(unitSelection: JsonSelection, unitId: string, unitName: s
       name: unitName,
       count,
       ...stats,
+      // Filled in from the unit's rules by mergeUnitModels.
+      feelNoPain: '-',
       weapons: modelWeapons,
       rules: modelRules
     })
@@ -320,6 +322,8 @@ function extractModels(unitSelection: JsonSelection, unitId: string, unitName: s
         name: modelName,
         count,
         ...stats,
+        // Filled in from the unit's rules by mergeUnitModels.
+        feelNoPain: '-',
         weapons: modelWeapons,
         rules: modelRules
       })
