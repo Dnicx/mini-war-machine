@@ -9,14 +9,15 @@ changes.
 - Manual on/off during play. No board or tokens.
 - Buff types:
   - **Characteristic**: improve / worsen / set.
-    Unit: M, T, Sv, W, Ld, OC. Weapon: Range, A, BS/WS, S, AP, D.
+    Unit: M, T, Sv, Inv. Save, FNP, W, Ld, OC. Weapon: Range, A, BS/WS, S,
+    AP, D.
   - **Roll modifier** ±1: Hit, Wound, Damage, Advance, Charge.
     Net modifier on one roll is capped at ±1 (also in 11th edition).
   - **Re-roll**: same rolls. No label = re-roll all; a label marks special
     cases (e.g. "1s").
   - **Granted weapon keyword** (e.g. Lethal Hits).
-- Out of scope for now: defensive buffs, critical thresholds, action
-  permissions (those stay in notes).
+- Out of scope for now: other defensive buffs (e.g. -1 Damage, cover),
+  critical thresholds, action permissions (those stay in notes).
 - Effects may carry a free-text **condition** (e.g. "target within 9″").
 
 ## Definition (Planner)
@@ -89,8 +90,10 @@ changes.
 - Roll modifier and re-roll appear in tinted chips on a second line inside
   the related tile, at fixed slots: modifier left, re-roll right.
   Hit → BS/WS, Wound → S, Damage → D, Advance → M (advancing is part of
-  movement). Charge is not shown on tiles for now (it is not a
-  characteristic; revisit with invulnerable saves).
+  movement). Charge is not a characteristic, so it has its own pill (see
+  below).
+- Hit chips also show on Torrent weapons (no BS); kept on purpose, it causes
+  no confusion.
 - Weapon-scoped buffs show on every matching weapon.
 - Granted keyword: extra pill in up color.
 - Conditional effects are not added to the shown value. The value gets an
@@ -120,7 +123,45 @@ changes.
   bottom border that opens the balloon. Gaining one from none counts as up.
   Unit list line: "Inv. Save … FNP …", each distinct value across the unit's
   models, recolored when buffed.
-- Planned: a Save roll type (re-roll saves).
+## Why some things work the way they do
+
+- **Active buffs are snapshots.** An activation copies the option's effects,
+  because Play mode ability ids differ from the Planner's. Editing a buff in
+  the Planner mid-game does not change buffs already active; re-activate.
+- **A buff is stored against the unit it was applied to at activation**
+  (the bodyguard for an attached leader). Attaching or moving a leader
+  afterwards does not move the buff.
+- **Feel No Pain is a stored model field** read by the parsers, not looked
+  up from rules at display time, so stat math, model merging and display
+  treat it like any other stat. Saved rosters are migrated on load.
+- **Conditional values are underlined, not dotted** (dotted was hard to see
+  on single digits). Pills use a bottom border so it also shows under the
+  Charge icon, which has no value.
+
+## Open questions
+
+1. **Save roll type.** Agreed there should be one (re-roll saves). Open: only
+   re-roll, or ±1 to save rolls too; whether a save modifier also applies to
+   invulnerable saves (rules need checking); and where it shows (SV tile
+   chips, the invulnerable save pill, or both).
+2. **Final buff icon.** `ArrowUp` is a placeholder (Sparkles read as "AI").
+   Option raised: change the Charge phase icon so ⚡ can mean "buff".
+3. **Buffs and attachment changes.** Should an active buff follow its units
+   when a leader is attached or moved after activation (see above)?
+4. **Editing a buff mid-game.** Should active snapshots refresh from the
+   Planner, or is re-activating enough?
+5. **Conditional Feel No Pain / invulnerable saves in ability text** (e.g.
+   Norn Emissary's 4+ only against mortal wounds) are not read from the
+   roster; they need a Planner buff with a condition. Worth detecting?
+6. **"Clear all" in the active buffs panel.** Left out for now.
+7. **Army target auto-apply.** Army buffs open the picker with eligible
+   units preselected until the eligibility logic is trusted.
+8. **Rule assumptions not yet checked against the 11th edition rules:** a set
+   value applies before modifiers; a model uses only its best Feel No Pain /
+   invulnerable save; ±1 cap on the net roll modifier.
+
+Not buff-related, noticed along the way: at 360px the Planner scrolls
+sideways slightly because of a stratagem card's CP badge.
 
 ## Code
 
